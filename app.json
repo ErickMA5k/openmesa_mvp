@@ -19,7 +19,7 @@
       "permissions": [
         "android.permission.CAMERA"
       ],
-      "package": "com.jhonnysk.openmesa0"
+      "package": "com.openmesa0"
     },
     "web": {
       "favicon": "./src/assets/favicon.png"
