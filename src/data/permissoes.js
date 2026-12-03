@@ -8,8 +8,8 @@ export const permissoes = {
      emitirRelatorio: false, // Acesso a relatórios de fichas e convênios em Excel
   },
   fiscal: {
-    adicionarFicha: false, // o Fiscal não registra fichas comuns (nem manual, nem por QR Code)
-    cadastroDetalhado: false,
+    adicionarFicha: true, // o Fiscal não registra fichas comuns (nem manual, nem por QR Code)
+    cadastroDetalhado: true,
     excluirFicha: true,
     aprovarConvenio: false,
     emitirRelatorio: false,
