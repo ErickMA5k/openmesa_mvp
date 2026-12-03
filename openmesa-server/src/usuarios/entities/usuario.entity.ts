@@ -1,7 +1,10 @@
-import { ObjectType, Field, Int } from '@nestjs/graphql';
+export type PerfilUsuario = 'caixa' | 'fiscal' | 'empresa' | 'admin';
 
-@ObjectType()
 export class Usuario {
-  @Field(() => Int, { description: 'Example field (placeholder)' })
-  exampleField: number;
+  usuario: string;
+  nome: string;
+  senhaHash: string;
+  perfil: PerfilUsuario;
+  restauranteId: string | null;
+  ativo: boolean;
 }

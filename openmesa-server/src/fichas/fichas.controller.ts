@@ -1,26 +1,29 @@
-import { Controller, Get, Query, Post, Body, Put, Param, Delete } from '@nestjs/common';
-import { Get, Param, Query } from '@nestjs/common';
-import { CreateCatDto, UpdateCatDto, ListAllEntities } from './dto.js';
+import { Body, Controller, Delete, Get, Param, Post, Query } from '@nestjs/common';
+import { FichasService } from './fichas.service.js';
+import { CreateFichaDto } from './dto/create-ficha.dto.js';
+import { ListFichasQueryDto } from './dto/list-fichas-query.dto.js';
 
-@Controller ('fichas')
+@Controller('fichas')
 export class FichasController {
- @Post ()
- create(@Body() createFicha: CreateFicha) {
-    return 'Framework para criação de ficha';
- }
-}
+  constructor(private readonly fichasService: FichasService) {}
 
-@Get()
-    findAll(@Query() query: ListAllEntities) {
-        return 'Framework para listar todas as fichas do sistema ';
-    }
+  @Post()
+  create(@Body() createFichaDto: CreateFichaDto) {
+    return this.fichasService.create(createFichaDto);
+  }
 
-@Get()
-    findOne (@Param 'id') id: string {
-    return 'Framework para mostrar ficha de #${id}'
-}
+  @Get()
+  findAll(@Query() query: ListFichasQueryDto) {
+    return this.fichasService.findAll(query);
+  }
 
-@Delete (':id')
-    remove(@Param('id') id:string) {
-    return "Framework para remover ficha";
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.fichasService.findOne(id);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.fichasService.remove(id);
+  }
 }

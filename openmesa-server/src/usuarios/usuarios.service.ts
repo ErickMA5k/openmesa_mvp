@@ -1,26 +1,29 @@
 import { Injectable } from '@nestjs/common';
-import { CreateUsuarioInput } from './dto/create-usuario.input.js';
-import { UpdateUsuarioInput } from './dto/update-usuario.input.js';
+import { CreateUsuarioDto } from './dto/create-usuario.dto.js';
+import { UpdateUsuarioStatusDto } from './dto/update-usuario-status.dto.js';
 
 @Injectable()
 export class UsuariosService {
-  create(createUsuarioInput: CreateUsuarioInput) {
-    return 'This action adds a new usuario';
+  create(createUsuarioDto: CreateUsuarioDto) {
+    const { senha: _senha, ...dadosPublicos } = createUsuarioDto;
+    return {
+      message: 'Usuário preparado para persistência no Oracle',
+      dados: dadosPublicos,
+    };
   }
 
   findAll() {
-    return `This action returns all usuarios`;
+    return [];
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} usuario`;
+  findOne(usuario: string) {
+    return { usuario };
   }
 
-  update(id: number, updateUsuarioInput: UpdateUsuarioInput) {
-    return `This action updates a #${id} usuario`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} usuario`;
+  updateStatus(usuario: string, updateUsuarioStatusDto: UpdateUsuarioStatusDto) {
+    return {
+      usuario,
+      ativo: updateUsuarioStatusDto.ativo,
+    };
   }
 }

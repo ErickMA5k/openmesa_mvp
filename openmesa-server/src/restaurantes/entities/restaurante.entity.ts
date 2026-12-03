@@ -1,7 +1,4 @@
-import { ObjectType, Field, Int } from '@nestjs/graphql';
-
-@ObjectType()
 export class Restaurante {
-  @Field(() => Int, { description: 'Example field (placeholder)' })
-  exampleField: number;
+  id: string;
+  nome: string;
 }

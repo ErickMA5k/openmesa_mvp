@@ -1,26 +1,20 @@
 import { Injectable } from '@nestjs/common';
-import { CreateRestauranteInput } from './dto/create-restaurante.input.js';
-import { UpdateRestauranteInput } from './dto/update-restaurante.input.js';
+import { CreateRestauranteDto } from './dto/create-restaurante.dto.js';
 
 @Injectable()
 export class RestaurantesService {
-  create(createRestauranteInput: CreateRestauranteInput) {
-    return 'This action adds a new restaurante';
+  create(createRestauranteDto: CreateRestauranteDto) {
+    return {
+      message: 'Restaurante preparado para persistência no Oracle',
+      dados: createRestauranteDto,
+    };
   }
 
   findAll() {
-    return `This action returns all restaurantes`;
+    return [];
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} restaurante`;
-  }
-
-  update(id: number, updateRestauranteInput: UpdateRestauranteInput) {
-    return `This action updates a #${id} restaurante`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} restaurante`;
+  findOne(id: string) {
+    return { id };
   }
 }
