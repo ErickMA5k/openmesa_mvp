@@ -4,7 +4,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView } from 
 import { useFichas, TIPOS } from '../context/FichasContext';
 import { useAuth } from '../context/AuthContext';
 import { podeFazer } from '../data/permissoes';
-import { restaurantes, nomeDoRestaurante } from '../data/restaurantes';
+import { useRestaurantes } from '../context/RestaurantesContext';
 import { dataHoje } from '../data/convenios';
 
 function formatarValor(valor) {
@@ -64,6 +64,7 @@ function intervaloDoPeriodo(periodo, de, ate) {
 export default function HistoricoScreen({ navigation, route }) {
   const { fichas, carregando, erroCarregamento, removerFicha, fichasDoDia } = useFichas();
   const { usuario } = useAuth();
+  const { restaurantes, nomeDoRestaurante } = useRestaurantes();
   const podeExcluir = podeFazer(usuario, 'excluirFicha');
   const AdministradorCredenciado = usuario?.perfil === 'admin';
 

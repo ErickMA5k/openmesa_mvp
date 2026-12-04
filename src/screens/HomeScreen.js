@@ -1,6 +1,6 @@
 import { View, Text, Image, StyleSheet, TouchableOpacity, ScrollView, Modal, Pressable } from 'react-native';
 import { useAuth } from '../context/AuthContext';
-import { nomeDoRestaurante } from '../data/restaurantes';
+import { useRestaurantes } from '../context/RestaurantesContext';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { podeFazer } from '../data/permissoes';
@@ -63,6 +63,7 @@ admin: [
 
 export default function HomeScreen({ navigation }) {
   const { sair, usuario } = useAuth();
+  const { nomeDoRestaurante } = useRestaurantes();
   const [modalSairVisivel, setModalSairVisivel] = useState(false);
 
   // Números das notificações (null = ainda não carregou)

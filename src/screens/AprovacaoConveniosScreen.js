@@ -4,7 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../context/AuthContext';
 import { useFichas, TIPOS } from '../context/FichasContext';
 import { podeFazer } from '../data/permissoes';
-import { nomeDoRestaurante } from '../data/restaurantes';
+import { useRestaurantes } from '../context/RestaurantesContext';
 import {
   STATUS, statusDoPedido, rotuloStatus, corStatus, dataHoje, lerConvenios, salvarConvenios,
 } from '../data/convenios';
@@ -28,6 +28,7 @@ const ACOES = {
 
 export default function AprovacaoConveniosScreen() {
   const { usuario } = useAuth();
+  const { nomeDoRestaurante } = useRestaurantes();
   const { adicionarFicha, removerFichaPorPedidoId, fichas, carregando } = useFichas();
   const [pedidos, setPedidos] = useState([]);
   const [filtro, setFiltro] = useState(STATUS.PENDENTE);
@@ -83,7 +84,7 @@ export default function AprovacaoConveniosScreen() {
           }
         });
       }).catch(() => {});
-    }, [carregando, fichas, adicionarFicha])
+    }, [carregando, fichas, adicionarFicha, nomeDoRestaurante])
   );
 
   // Aprova ou recusa um pedido e grava quem decidiu e quando

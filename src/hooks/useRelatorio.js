@@ -5,9 +5,9 @@ import { Platform } from 'react-native';
 import * as XLSX from 'xlsx';
 import { useFichas, TIPOS } from '../context/FichasContext';
 import { useAuth } from '../context/AuthContext';
+import { useRestaurantes } from '../context/RestaurantesContext';
 import { podeFazer } from '../data/permissoes';
 import { dataHoje } from '../data/convenios';
-import { nomeDoRestaurante } from '../data/restaurantes';
 
 
 // FILTROS E TOTAIS DAS FICHAS
@@ -127,7 +127,7 @@ export function filtrarFichas(
 }
 
 // Totais gerais e agrupados (por tipo, restaurante e empresa conveniada)
-export function resumirFichas(fichas) {
+export function resumirFichas(fichas, restaurantes = []) {
   const geral = { registros: 0, quantidade: 0, receita: 0 };
   const grupos = { tipo: new Map(), restaurante: new Map(), empresa: new Map() };
 
@@ -159,6 +159,7 @@ export function resumirFichas(fichas) {
     const i = ordemTipos.indexOf(t);
     return i === -1 ? ordemTipos.length : i;
   };
+  const nomeDoRestaurante = (id) => restaurantes.find((item) => item.id === id)?.nome ?? '';
 
   return {
     ...geral,
@@ -244,12 +245,12 @@ function criarFolha() {
   };
 }
 
-function rotuloRestaurante(id) {
-  return nomeDoRestaurante(id) || id || 'Não informado';
+function rotuloRestaurante(id, restaurantes) {
+  return restaurantes.find((item) => item.id === id)?.nome || id || 'Não informado';
 }
 
 // Aba "Resumo": cabeçalho, filtros aplicados e totais
-function montarResumo({ resumo, filtros, geradoPor }) {
+function montarResumo({ resumo, filtros, geradoPor, restaurantes }) {
   const f = criarFolha();
   const { data, hora } = carimboAgora();
 
@@ -289,14 +290,14 @@ function montarResumo({ resumo, filtros, geradoPor }) {
   };
 
   bloco('Por tipo', 'Tipo', resumo.porTipo);
-  bloco('Por restaurante', 'Restaurante', resumo.porRestaurante, (g) => rotuloRestaurante(g.chave));
+  bloco('Por restaurante', 'Restaurante', resumo.porRestaurante, (g) => rotuloRestaurante(g.chave, restaurantes));
   bloco('Por empresa conveniada', 'Empresa', resumo.porEmpresa);
 
   return f.construir([30, 34, 14, 16]);
 }
 
 // Aba "Fichas": uma linha por ficha, com filtro automático nos cabeçalhos
-function montarDetalhe(fichas, resumo) {
+function montarDetalhe(fichas, resumo, restaurantes) {
   const f = criarFolha();
   const cabecalho = [
     'Data',
@@ -322,7 +323,7 @@ function montarDetalhe(fichas, resumo) {
       [
         serialExcel(ficha.data),
         ficha.hora || '',
-        rotuloRestaurante(ficha.restaurante),
+        rotuloRestaurante(ficha.restaurante, restaurantes),
         ficha.tipo,
         ficha.destino || '',
         ficha.pedidoId || '',
@@ -349,13 +350,13 @@ function montarDetalhe(fichas, resumo) {
 }
 
 // filtros: { periodo, tipo, restaurante, empresa } já em texto legível
-export function montarWorkbook({ fichas, filtros, geradoPor }) {
-  const resumo = resumirFichas(fichas);
+export function montarWorkbook({ fichas, filtros, geradoPor, restaurantes = [] }) {
+  const resumo = resumirFichas(fichas, restaurantes);
 
   const wb = XLSX.utils.book_new();
   wb.Props = { Title: 'Relatório OpenMesa', Author: 'OpenMesa' };
-  XLSX.utils.book_append_sheet(wb, montarResumo({ resumo, filtros, geradoPor }), 'Resumo');
-  XLSX.utils.book_append_sheet(wb, montarDetalhe(fichas, resumo), 'Fichas');
+  XLSX.utils.book_append_sheet(wb, montarResumo({ resumo, filtros, geradoPor, restaurantes }), 'Resumo');
+  XLSX.utils.book_append_sheet(wb, montarDetalhe(fichas, resumo, restaurantes), 'Fichas');
   return wb;
 }
 
@@ -418,6 +419,7 @@ export async function exportarWorkbook(wb, nomeArquivo) {
 export function useRelatorio({ periodoInicial = 'mes', tipoInicial = null } = {}) {
   const { fichas, carregando, erroCarregamento } = useFichas();
   const { usuario } = useAuth();
+  const { restaurantes, nomeDoRestaurante, erro: erroRestaurantes } = useRestaurantes();
   const ehAdmin = usuario?.perfil === 'admin';
   const podeEmitir = podeFazer(usuario, 'emitirRelatorio');
 
@@ -452,7 +454,10 @@ export function useRelatorio({ periodoInicial = 'mes', tipoInicial = null } = {}
     [fichas, tipo, periodo, de, ate, restauranteEfetivo, empresa]
   );
 
-  const resumo = useMemo(() => resumirFichas(fichasFiltradas), [fichasFiltradas]);
+  const resumo = useMemo(
+    () => resumirFichas(fichasFiltradas, restaurantes),
+    [fichasFiltradas, restaurantes],
+  );
 
   // Empresas que têm convênio no restaurante escolhido (alimenta o seletor de empresa)
   const empresasDisponiveis = useMemo(
@@ -535,7 +540,7 @@ export function useRelatorio({ periodoInicial = 'mes', tipoInicial = null } = {}
         : nomeDoRestaurante(usuario?.restaurante) || 'Não informado',
       empresa: empresa || 'Todas',
     };
-  }, [periodo, de, ate, tipo, restaurante, empresa, ehAdmin, usuario]);
+  }, [periodo, de, ate, tipo, restaurante, empresa, ehAdmin, usuario, nomeDoRestaurante]);
 
   // Gera o Excel com as fichas filtradas e entrega ao usuário:
   // no navegador baixa o arquivo; no celular abre o menu de compartilhar.
@@ -566,6 +571,7 @@ export function useRelatorio({ periodoInicial = 'mes', tipoInicial = null } = {}
         fichas: fichasFiltradas,
         filtros: descricaoFiltros,
         geradoPor: usuario?.nome,
+        restaurantes,
       });
       await exportarWorkbook(wb, nomeDoArquivo());
 
@@ -590,6 +596,7 @@ export function useRelatorio({ periodoInicial = 'mes', tipoInicial = null } = {}
     fichasFiltradas,
     descricaoFiltros,
     usuario,
+    restaurantes,
   ]);
 
   return {
@@ -622,6 +629,9 @@ export function useRelatorio({ periodoInicial = 'mes', tipoInicial = null } = {}
     resumo, 
     carregando,
     erroCarregamento,
+    erroRestaurantes,
+    restaurantes,
+    nomeDoRestaurante,
 
     // exportação
     exportar,

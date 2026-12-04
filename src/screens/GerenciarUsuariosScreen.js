@@ -1,4 +1,3 @@
-import { restaurantes } from '../data/restaurantes';
 import { useEffect, useState } from 'react';
 import {
   View,
@@ -14,11 +13,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Input from '../components/Input';
 import Botao from '../components/Botao';
 import { usuarios as usuariosIniciais } from '../data/usuarios';
+import { useRestaurantes } from '../context/RestaurantesContext';
 import { cores, espacos, fontes } from '../theme';
 
 const CHAVE = '@openmesa:usuarios';
 
 export default function GerenciarUsuariosScreen() {
+  const { restaurantes } = useRestaurantes();
   const [usuarios, setUsuarios] = useState([]);
   const [nome, setNome] = useState('');
   const [usuario, setUsuario] = useState('');

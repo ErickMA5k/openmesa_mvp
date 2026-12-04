@@ -12,7 +12,7 @@ import PopupFichas from '../components/popupFichas';
 import { useFichas, TIPOS, valorFicha } from '../context/FichasContext';
 import { useAuth } from '../context/AuthContext';
 import { podeFazer } from '../data/permissoes';
-import { nomeDoRestaurante } from '../data/restaurantes'; 
+import { useRestaurantes } from '../context/RestaurantesContext';
 
 
  
@@ -20,6 +20,7 @@ export default function AdicionarFichaScreen({ navigation }) {
   const { adicionarFicha, carregando, erroCarregamento } = useFichas();
     // Restaurante em que a pessoa logada trabalha (vem do cadastro dela)
   const { usuario } = useAuth();
+  const { nomeDoRestaurante } = useRestaurantes();
   const nomeRestaurante = nomeDoRestaurante(usuario?.restaurante);
   // Só alguns perfis (ver data/permissoes.js) podem usar o cadastro detalhado
   const podeCadastroDetalhado = podeFazer(usuario, 'cadastroDetalhado');
