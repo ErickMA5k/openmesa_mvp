@@ -1,4 +1,10 @@
+import { Column, Entity, PrimaryColumn } from 'typeorm';
+
+@Entity({ name: 'RESTAURANTES', schema: 'ADMIN' })
 export class Restaurante {
-  id: string;
-  nome: string;
+  @PrimaryColumn({ name: 'ID', type: 'varchar2', length: 30 })
+  id!: string;
+
+  @Column({ name: 'NOME', type: 'varchar2', length: 100 })
+  nome!: string;
 }

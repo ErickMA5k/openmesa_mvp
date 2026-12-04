@@ -5,6 +5,11 @@ import { RestaurantesModule } from './restaurantes/restaurantes.module.js';
 import { FichasModule } from './fichas/fichas.module.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
+import { Restaurante } from './restaurantes/entities/restaurante.entity.js';
+import { Ficha } from './fichas/entities/ficha.entity.js';
+import { Usuario } from './usuarios/entities/usuario.entity.js';
+import { ConvenioRegistrosModule } from './convenio-registros/convenio-registros.module.js';
+import { ConvenioRegistro } from './convenio-registros/entities/convenio-registro.entity.js';
 
 @Injectable()
 class AppService {
@@ -36,6 +41,7 @@ class AppController {
         walletLocation: process.env.ORACLE_WALLET_LOCATION,
         walletPassword: process.env.ORACLE_WALLET_PASSWORD,
       },
+      entities: [Restaurante, Ficha, Usuario, ConvenioRegistro],
       synchronize: false,
     }),
     ObserveModule.forRoot({
@@ -46,6 +52,7 @@ class AppController {
     UsuariosModule,
     RestaurantesModule,
     FichasModule,
+    ConvenioRegistrosModule,
   ],
   controllers: [AppController],
   providers: [AppService],
