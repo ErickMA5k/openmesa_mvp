@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { cores, espacos, fontes } from '../theme';
 import { TIPOS } from '../context/FichasContext';
-import { restaurantes, nomeDoRestaurante } from '../data/restaurantes';
+import { useRestaurantes } from '../context/RestaurantesContext';
 import { useRelatorio } from '../hooks/useRelatorio';
 
 function formatarValor(valor) {
@@ -48,6 +48,7 @@ function Gaveta({ rotulo, texto, aberta, aoAlternar, opcoes, selecionado, aoEsco
 
 export default function RelatorioScreen() {
   const r = useRelatorio({ periodoInicial: 'mes' });
+  const { restaurantes, nomeDoRestaurante } = useRestaurantes();
   const [gavetaAberta, setGavetaAberta] = useState(null); // null | 'restaurante' | 'empresa'
 
   // A mensagem de sucesso some sozinha, a de erro fica até a próxima tentativa

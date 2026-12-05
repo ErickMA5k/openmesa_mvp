@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { View, Text, FlatList, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../context/AuthContext';
-import { nomeDoRestaurante } from '../data/restaurantes';
+import { useRestaurantes } from '../context/RestaurantesContext';
 import { STATUS, statusDoPedido, rotuloStatus, corStatus, lerConvenios } from '../data/convenios';
 
 // Quem pode ver cada pedido:
@@ -18,6 +18,7 @@ function usuarioPodeVer(usuario, pedido) {
 
 export default function HistoricoConveniosScreen() {
   const { usuario } = useAuth();
+  const { nomeDoRestaurante } = useRestaurantes();
   const [requisicoes, setRequisicoes] = useState([]);
 
   useFocusEffect(

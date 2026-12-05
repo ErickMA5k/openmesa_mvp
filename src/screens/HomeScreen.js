@@ -1,13 +1,13 @@
 import { View, Text, Image, StyleSheet, TouchableOpacity, ScrollView, Modal, Pressable } from 'react-native';
 import { useAuth } from '../context/AuthContext';
-import { nomeDoRestaurante } from '../data/restaurantes';
+import { useRestaurantes } from '../context/RestaurantesContext';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { podeFazer } from '../data/permissoes';
 import { STATUS, statusDoPedido, lerConvenios } from '../data/convenios';
 import { cores, espacos, fontes } from '../theme';
 
-//Botões que o Caixa vê (o Fiscal também usa todos eles)
+// Ações disponíveis para perfis vinculados a um restaurante
 const botoesCaixa = [
   { titulo: 'Adicionar Ficha', descricao: 'Registrar uma nova ficha', tela: 'AdicionarFicha', simbolo: '+', principal: true },
   { titulo: 'Histórico', descricao: 'Consultar fichas registradas', tela: 'Historico', simbolo: '≡' },
@@ -15,13 +15,9 @@ const botoesCaixa = [
   { titulo: 'Escanear QR Code', descricao: 'Ler o QR Code das fichas', tela: 'QRCode', simbolo: '▣' },
 ];
 
-//Telas de registro de fichas: só o Caixa usa (o Fiscal usa só os de consulta)
-const telasSoDoCaixa = ['AdicionarFicha', 'QRCode'];
-
-//Botões do Fiscal: os de consulta do Caixa + os convênios já aprovados pelo admin para o restaurante dele
+// O fiscal também pode registrar fichas; mantém as telas de convênio específicas do perfil
 const botoesFiscal = [
-  // copia os botões do Caixa, menos os de registrar ficha
-  ...botoesCaixa.filter((b) => !telasSoDoCaixa.includes(b.tela)),
+  ...botoesCaixa,
   { titulo: 'Marmitas de convênio', descricao: 'Pedidos de convênio aprovados', tela: 'MarmitasConvenio', simbolo: '≡' },
 ];
 
@@ -63,6 +59,7 @@ admin: [
 
 export default function HomeScreen({ navigation }) {
   const { sair, usuario } = useAuth();
+  const { nomeDoRestaurante } = useRestaurantes();
   const [modalSairVisivel, setModalSairVisivel] = useState(false);
 
   // Números das notificações (null = ainda não carregou)
@@ -71,6 +68,11 @@ export default function HomeScreen({ navigation }) {
   const notificacoes = {
     AprovacaoConvenios: pendentes,
   };
+  const botoes = (botoesPorPerfil[usuario?.perfil] || []).filter(
+    (botao) =>
+      !['AdicionarFicha', 'QRCode'].includes(botao.tela) ||
+      podeFazer(usuario, 'adicionarFicha'),
+  );
 
   // Recarrega as contagens sempre que a Home volta a ficar visível
   useFocusEffect(
@@ -134,7 +136,7 @@ export default function HomeScreen({ navigation }) {
         {/* Ações */}
 
       <View style={styles.acoes}>
-        {(botoesPorPerfil[usuario?.perfil] || []).map((b) => (
+        {botoes.map((b) => (
           <TouchableOpacity
             key={b.tela}
             style={styles.cardAcao}

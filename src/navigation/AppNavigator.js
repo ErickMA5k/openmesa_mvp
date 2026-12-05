@@ -1,5 +1,6 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth } from '../context/AuthContext';
+import { podeFazer } from '../data/permissoes';
 import { cores } from '../theme';
 
 import LoginScreen from '../screens/LoginScreen';
@@ -35,7 +36,7 @@ export default function AppNavigator() {
             options={{ title: 'Calendário' }}
           />
 
-          {usuario.perfil === 'caixa' && (
+          {podeFazer(usuario, 'adicionarFicha') && (
             <>
               <Stack.Screen
                 name="AdicionarFicha"

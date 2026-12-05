@@ -1,4 +1,3 @@
-import { restaurantes } from '../data/restaurantes';
 import { useEffect, useState } from 'react';
 import {
   View,
@@ -10,15 +9,14 @@ import {
   Modal,
   Pressable,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import Input from '../components/Input';
 import Botao from '../components/Botao';
-import { usuarios as usuariosIniciais } from '../data/usuarios';
+import { apiGet, apiPatch, apiPost } from '../data/api';
+import { useRestaurantes } from '../context/RestaurantesContext';
 import { cores, espacos, fontes } from '../theme';
 
-const CHAVE = '@openmesa:usuarios';
-
 export default function GerenciarUsuariosScreen() {
+  const { restaurantes } = useRestaurantes();
   const [usuarios, setUsuarios] = useState([]);
   const [nome, setNome] = useState('');
   const [usuario, setUsuario] = useState('');
@@ -32,15 +30,7 @@ export default function GerenciarUsuariosScreen() {
   useEffect(() => {
     async function carregarUsuarios() {
       try {
-        const dados = await AsyncStorage.getItem(CHAVE);
-
-        const lista = dados
-          ? JSON.parse(dados)
-          : usuariosIniciais.map((item) => ({
-              ...item,
-              ativo: true,
-            }));
-
+        const lista = await apiGet('/usuarios');
         setUsuarios(lista);
       } catch (_erro) {
         Alert.alert('Erro', 'Não foi possível carregar os usuários.');
@@ -51,11 +41,6 @@ export default function GerenciarUsuariosScreen() {
 
     carregarUsuarios();
   }, []);
-
-  async function salvarUsuarios(novaLista) {
-    await AsyncStorage.setItem(CHAVE, JSON.stringify(novaLista));
-    setUsuarios(novaLista);
-  }
 
   async function cadastrarUsuario() {
     if (!nome.trim() || !usuario.trim() || !senha.trim()) {
@@ -82,12 +67,12 @@ export default function GerenciarUsuariosScreen() {
       usuario: usuario.trim().toLowerCase(),
       senha,
       perfil,
-      restaurante: perfil === 'empresa' ? undefined : restaurante,
-      ativo: true,
+      restauranteId: perfil === 'empresa' ? null : restaurante,
     };
 
     try {
-      await salvarUsuarios([...usuarios, novoUsuario]);
+      const cadastrado = await apiPost('/usuarios', novoUsuario);
+      setUsuarios((lista) => [...lista, cadastrado]);
 
       setNome('');
       setUsuario('');
@@ -96,8 +81,8 @@ export default function GerenciarUsuariosScreen() {
       setRestaurante('');
 
       Alert.alert('Sucesso', 'Usuário cadastrado.');
-    } catch {
-      Alert.alert('Erro', 'Não foi possível salvar o usuário.');
+    } catch (erro) {
+      Alert.alert('Erro', erro.message || 'Não foi possível salvar o usuário.');
     }
   }
 
@@ -111,14 +96,17 @@ export default function GerenciarUsuariosScreen() {
   async function confirmarDesativacao() {
     if (!usuarioSelecionado) return;
     try {
-      const novaLista = usuarios.map((usuarioAtual) =>
+      await apiPatch(
+        `/usuarios/${encodeURIComponent(usuarioSelecionado.usuario)}/ativo`,
+        { ativo: false },
+      );
+      setUsuarios((lista) => lista.map((usuarioAtual) =>
         usuarioAtual.usuario === usuarioSelecionado.usuario
           ? { ...usuarioAtual, ativo: false }
           : usuarioAtual
-      );
-      await salvarUsuarios(novaLista);
-    } catch {
-      Alert.alert('Erro', 'Não foi possível desativar o usuário.');
+      ));
+    } catch (erro) {
+      Alert.alert('Erro', erro.message || 'Não foi possível desativar o usuário.');
     } finally {
       setModalDesativarVisivel(false);
       setUsuarioSelecionado(null);

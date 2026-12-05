@@ -4,11 +4,12 @@ import {
   StyleSheet, ScrollView
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
-import { restaurantes, nomeDoRestaurante } from '../data/restaurantes';
-import { STATUS, dataHoje, lerConvenios, salvarConvenios } from '../data/convenios';
+import { useRestaurantes } from '../context/RestaurantesContext';
+import { apiPost } from '../data/api';
 
 export default function RequisitarConvenioScreen({ navigation }) {
   const { usuario } = useAuth();
+  const { restaurantes, nomeDoRestaurante, erro: erroRestaurantes } = useRestaurantes();
   const [empresa, setEmpresa] = useState(usuario?.perfil === 'empresa' ? usuario.nome : '');
   // Guarda o "id" do restaurante escolhido (ex.: 'jaiara'), ou null se ainda não escolheu
   const [restauranteId, setRestauranteId] = useState(null);
@@ -50,19 +51,12 @@ export default function RequisitarConvenioScreen({ navigation }) {
     setSalvando(true);
 
     try {
-      const lista = await lerConvenios();
-
-      lista.push({
-        id: String(Date.now()),
+      await apiPost('/convenio-registros', {
         empresa: empresa.trim(),
-        restaurante: restauranteId, // é com este campo que o fiscal certo enxerga o pedido
+        restauranteId,
         quantidade: qtd,
         observacao: observacao.trim(),
-        data: dataHoje(),
-        status: STATUS.PENDENTE, // todo pedido nasce pendente: o admin precisa aprovar
       });
-
-      await salvarConvenios(lista);
 
       setSucesso('Requisição enviada! Aguardando aprovação do administrador.');
       setEmpresa(usuario?.perfil === 'empresa' ? usuario.nome : '');
@@ -92,6 +86,11 @@ export default function RequisitarConvenioScreen({ navigation }) {
       />
 
       <Text style={styles.label}>Restaurante</Text>
+      {erroRestaurantes !== '' && (
+        <Text style={styles.mensagemErro}>
+          Não foi possível carregar restaurantes: {erroRestaurantes}
+        </Text>
+      )}
 
       {/* Campo: mostra o restaurante escolhido; ao tocar, abre ou fecha a lista */}
       <TouchableOpacity
