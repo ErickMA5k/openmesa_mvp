@@ -2,12 +2,13 @@ import { useCallback, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../context/AuthContext';
-import { useFichas, TIPOS } from '../context/FichasContext';
+import { useFichas } from '../context/FichasContext';
 import { podeFazer } from '../data/permissoes';
-import { nomeDoRestaurante } from '../data/restaurantes';
+import { useRestaurantes } from '../context/RestaurantesContext';
 import {
-  STATUS, statusDoPedido, rotuloStatus, corStatus, dataHoje, lerConvenios, salvarConvenios,
+  STATUS, statusDoPedido, rotuloStatus, corStatus, lerConvenios,
 } from '../data/convenios';
+import { apiPatch } from '../data/api';
 
 // Relevante para definir se usuários conseguem ver ou não os pedidos
 const FILTROS = [
@@ -28,7 +29,8 @@ const ACOES = {
 
 export default function AprovacaoConveniosScreen() {
   const { usuario } = useAuth();
-  const { adicionarFicha, removerFichaPorPedidoId, fichas, carregando } = useFichas();
+  const { nomeDoRestaurante } = useRestaurantes();
+  const { recarregarFichas } = useFichas();
   const [pedidos, setPedidos] = useState([]);
   const [filtro, setFiltro] = useState(STATUS.PENDENTE);
   // Pedido aguardando confirmação do clique: { id, acao } ou null
@@ -61,31 +63,6 @@ export default function AprovacaoConveniosScreen() {
     }, [])
   );
 
-  // Sincroniza convênios aprovados que ainda não possuam ficha registrada no histórico
-  useFocusEffect(
-    useCallback(() => {
-      if (carregando) return;
-      lerConvenios().then((lista) => {
-        lista.forEach(async (p) => {
-          if (statusDoPedido(p) === STATUS.APROVADO && !fichas.some((f) => f.pedidoId === p.id)) {
-            try {
-              await adicionarFicha({
-                tipo: TIPOS.CONVENIO,
-                quantidade: p.quantidade,
-                destino: p.empresa,
-                restaurante: p.restaurante,
-                local: nomeDoRestaurante(p.restaurante) || 'Não informado',
-                pedidoId: p.id,
-              });
-            } catch (err) {
-              console.log('Erro ao sincronizar ficha de convênio aprovado:', err);
-            }
-          }
-        });
-      }).catch(() => {});
-    }, [carregando, fichas, adicionarFicha])
-  );
-
   // Aprova ou recusa um pedido e grava quem decidiu e quando
   async function decidir(id, novoStatus) {
     if (processando) return;
@@ -99,42 +76,14 @@ export default function AprovacaoConveniosScreen() {
     setErro('');
 
     try {
-      // Lê de novo do armazenamento para não gravar em cima de uma lista desatualizada
-      const lista = await lerConvenios();
-
-      const atualizada = lista.map((pedido) => {
-        if (pedido.id !== id) return pedido;
-
-        // Voltando para pendente: a decisão anterior deixa de valer
-        if (novoStatus === STATUS.PENDENTE) {
-          return { ...pedido, status: novoStatus, decididoPor: null, dataDecisao: null };
-        }
-
-        // Aprovado ou recusado: guarda quem decidiu e quando 
-        return { ...pedido, status: novoStatus, decididoPor: usuario.nome, dataDecisao: dataHoje() };
-      });
-
-      await salvarConvenios(atualizada);
-
-      // Ao aprovar, adiciona imediatamente a ficha correspondente ao histórico
-      const pedidoModificado = lista.find((p) => p.id === id);
-      if (pedidoModificado) {
-        if (novoStatus === STATUS.APROVADO) {
-          await adicionarFicha({
-            tipo: TIPOS.CONVENIO,
-            quantidade: pedidoModificado.quantidade,
-            destino: pedidoModificado.empresa,
-            restaurante: pedidoModificado.restaurante,
-            local: nomeDoRestaurante(pedidoModificado.restaurante) || 'Não informado',
-            pedidoId: pedidoModificado.id,
-          });
-        } else {
-          // Se recusado ou retornado a pendente, remove a ficha do histórico se já havia sido aprovada
-          await removerFichaPorPedidoId(id);
-        }
-      }
-
-      setPedidos(atualizada);
+      const atualizado = await apiPatch(
+        `/convenio-registros/${encodeURIComponent(id)}`,
+        { status: novoStatus },
+      );
+      setPedidos((lista) => lista.map((pedido) =>
+        pedido.id === id ? atualizado : pedido
+      ));
+      await recarregarFichas();
       setConfirmacao(null);
     } catch (e) {
       setErro(`Não foi possível salvar a decisão: ${e.message || e}`);

@@ -1,13 +1,10 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from './AuthContext';
 import { podeFazer } from '../data/permissoes';
+import { apiDelete, apiGet, apiPost } from '../data/api';
 
 // Contexto para gerenciar fichas
 const FichasContext = createContext(null);
-
-// Nome da "gaveta" do AsyncStorage onde a lista de fichas é guardada
-const STORAGE_KEY = '@openmesa:fichas';
 
 // Valor de 2 reais para cada ficha.
 // IMPORTANTE: cada ficha guarda o valor da época em que foi registrada (campo "valor").
@@ -87,9 +84,7 @@ function normalizarFichas(lista) {
     });
 }
 
-// Fila de operações: cada leitura/gravação espera a anterior terminar.
-// Sem ela, dois registros quase simultâneos leem a mesma lista antiga e o segundo
-// sobrescreve o primeiro (a ficha do primeiro se perde).
+// Serialize local changes so the in-memory view stays consistent while requests run.
 function enfileirar(filaRef, operacao) {
   const resultado = filaRef.current.then(operacao);
   filaRef.current = resultado.catch(() => {}); 
@@ -112,46 +107,63 @@ export function FichasProvider({ children }) {
   const [erroCarregamento, setErroCarregamento] = useState('');
 
   const fichasRef = useRef([]); // cópia sempre atual da lista, base de todas as gravações
-  const contadorId = useRef(0);
   const erroRef = useRef(false); // true se a leitura inicial falhou
   const filaRef = useRef(Promise.resolve());
+  const username = usuario?.usuario;
 
-  // Ao abrir o app, lê as fichas salvas. Se a leitura falhar, nada é gravado depois,
-  // para não sobrescrever com uma lista vazia dados que ainda poderiam ser recuperados.
+  // The API is the source of truth; failed reads prevent accidental empty-state writes.
   useEffect(() => {
+    if (!username) return;
+    let ativo = true;
+    erroRef.current = false;
     enfileirar(filaRef, async () => {
       try {
-        const dados = await AsyncStorage.getItem(STORAGE_KEY);
-        const fichasSalvas = dados ? normalizarFichas(JSON.parse(dados)) : [];
-        fichasRef.current = fichasSalvas;
-        setFichas(fichasSalvas);
+        const dados = await apiGet('/fichas');
+        const fichasSalvas = normalizarFichas(dados);
+        if (ativo) {
+          fichasRef.current = fichasSalvas;
+          setFichas(fichasSalvas);
+          setErroCarregamento('');
+        }
       } catch (erro) {
-        console.log('Erro ao carregar fichas:', erro);
-        erroRef.current = true;
-        setErroCarregamento(
-          'Não foi possível carregar as fichas salvas. Nada será gravado até o problema ser resolvido.'
-        );
+        if (ativo) {
+          console.log('Erro ao carregar fichas:', erro);
+          erroRef.current = true;
+          setErroCarregamento(
+            'Não foi possível carregar as fichas salvas. Nada será gravado até o problema ser resolvido.'
+          );
+        }
       } finally {
-        setCarregando(false);
+        if (ativo) setCarregando(false);
       }
     });
-  }, []);
+    return () => {
+      ativo = false;
+    };
+  }, [username]);
 
-  // Único caminho que altera a lista: recebe uma função que devolve a lista nova,
-  // grava no armazenamento e só então atualiza a tela (se a gravação falhar, nada muda)
-  function alterarLista(transformar) {
+  function alterarLista(operacao) {
     return enfileirar(filaRef, async () => {
       if (erroRef.current) {
         throw new Error(
-          'As fichas salvas não puderam ser lidas. Nada foi gravado para não perder os dados.'
+          'As fichas do servidor não puderam ser carregadas. Nada foi gravado.'
         );
       }
 
-      const novaLista = transformar(fichasRef.current);
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(novaLista));
-      fichasRef.current = novaLista;
-      setFichas(novaLista);
+      const { lista, resultado } = await operacao(fichasRef.current);
+      fichasRef.current = lista;
+      setFichas(lista);
+      return resultado;
     });
+  }
+
+  async function recarregarFichas() {
+    const dados = await apiGet('/fichas');
+    const lista = normalizarFichas(dados);
+    fichasRef.current = lista;
+    erroRef.current = false;
+    setFichas(lista);
+    setErroCarregamento('');
   }
 
   // Fichas que o usuário logado pode ver: só as do restaurante dele.
@@ -177,10 +189,6 @@ export function FichasProvider({ children }) {
     const quantidade = Number(dados?.quantidade);
     const valor = Number(dados?.valor ?? valorFicha);
 
-        // Só usados nas fichas de convênio: a empresa que recebe (destino) e o pedido de origem
-    const destino = String(dados?.destino ?? '').trim();
-    const pedidoId = dados?.pedidoId ? String(dados.pedidoId) : '';
-
     if (!tipo) {
       throw new Error('Informe o tipo da ficha.');
     }
@@ -193,13 +201,11 @@ export function FichasProvider({ children }) {
       throw new Error('Informe um valor válido.');
     }
 
-    // Quem pode registrar: o Caixa registra fichas comuns; o Fiscal ou o Admin registram fichas de convênio
-    const podeRegistrar =
-      tipo === TIPOS.CONVENIO
-        ? podeFazer(usuario, 'aprovarConvenio') || podeFazer(usuario, 'incluirConvenio')
-        : podeFazer(usuario, 'adicionarFicha');
+    if (tipo === TIPOS.CONVENIO) {
+      throw new Error('Fichas de convênio são geradas ao aprovar o pedido.');
+    }
 
-    if (!podeRegistrar) {
+    if (!podeFazer(usuario, 'adicionarFicha')) {
       throw new Error('Seu perfil não tem permissão para registrar este tipo de ficha.');
     }
 
@@ -208,16 +214,7 @@ export function FichasProvider({ children }) {
       throw new Error('Restaurante não informado.');
     }
 
-    // Marmita de convênio exige destino e o pedido de origem: sem eles o registro é recusado
-    if (tipo === TIPOS.CONVENIO && (!destino || !pedidoId)) {
-      throw new Error('A marmita de convênio exige um destino e o pedido de origem.');
-    }
-
-    // O ID mistura o horário e um contador, então continua único mesmo depois de
-    // reiniciar o app. A data é sempre a de hoje (não pode ser informada pela tela).
-    contadorId.current += 1;
     const novaFicha = {
-      id: `${Date.now()}-${contadorId.current}`,
       tipo,
       local: String(dados?.local ?? '').trim() || 'Não informado',
       quantidade,
@@ -226,24 +223,21 @@ export function FichasProvider({ children }) {
       data: dados?.data ? formatarData(dados.data) : dataHoje(),
       hora: horaAgora(), // hora em que a venda foi registrada
       restaurante, // a ficha conta para o restaurante informado ou de quem a registrou
-      // Só as fichas de convênio guardam destino e pedido de origem
-      ...(tipo === TIPOS.CONVENIO ? { destino, pedidoId } : {}),
     };
 
-    await alterarLista((lista) => {
-      // Impede incluir o mesmo pedido duas vezes
-      if (pedidoId && lista.some((f) => f.pedidoId === pedidoId)) {
-        return lista;
-      }
-      return [...lista, novaFicha];
+    const fichaSalva = await alterarLista(async (lista) => {
+      const criada = await apiPost('/fichas', {
+        tipo,
+        quantidade,
+        valor,
+        data: novaFicha.data,
+        hora: novaFicha.hora,
+        restauranteId: restaurante,
+        local: novaFicha.local,
+      });
+      return { lista: [...lista, criada], resultado: criada };
     });
-    return novaFicha;
-  }
-
-  // Remove fichas atreladas a um pedido específico de convênio (ex.: quando cancelado/recusado pelo admin)
-  async function removerFichaPorPedidoId(pedidoId) {
-    if (!pedidoId) return;
-    await alterarLista((lista) => lista.filter((ficha) => ficha.pedidoId !== String(pedidoId)));
+    return fichaSalva;
   }
 
   // Remove uma única ficha, pelo id (usada na tela de Histórico)
@@ -253,7 +247,15 @@ export function FichasProvider({ children }) {
       throw new Error('Seu perfil não tem permissão para excluir fichas.');
     }
 
-    await alterarLista((lista) => lista.filter((ficha) => ficha.id !== String(id)));
+    await alterarLista(async (lista) => {
+      const ficha = lista.find((item) => item.id === String(id));
+      if (!ficha) throw new Error('Ficha não encontrada no servidor.');
+      await apiDelete(`/fichas/${encodeURIComponent(id)}`);
+      return {
+        lista: lista.filter((item) => item.id !== String(id)),
+        resultado: undefined,
+      };
+    });
   }
 
   // Fichas de um dia. Sem argumento, usa hoje; aceita Date, 'dd/mm/aaaa' ou 'aaaa-mm-dd'
@@ -288,7 +290,7 @@ export function FichasProvider({ children }) {
     erroCarregamento,
     adicionarFicha,
     removerFicha,
-    removerFichaPorPedidoId,
+    recarregarFichas,
     fichasDoDia,
     totalFichas,
     receitaTotal,

@@ -6,6 +6,7 @@ node_modules/
 # Expo
 .expo/
 dist/
+build/
 web-build/
 expo-env.d.ts
 
@@ -21,22 +22,67 @@ expo-env.d.ts
 # Metro
 .metro-health-check*
 
-# debug
+# debug & logs
+logs
+*.log
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+pnpm-debug.log*
+lerna-debug.log*
 
-# macOS
+# OS
 .DS_Store
 *.pem
 
 # local env files
+.env
+.env.local
 .env*.local
+
+# Oracle Cloud Wallet
+wallet/
+*.sso
+tnsnames.ora
+sqlnet.ora
+ojdbc.properties
 
 # typescript
 *.tsbuildinfo
 
+# Tests
+coverage/
+.nyc_output/
+
+# IDEs and editors
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Temp & runtime data
+.temp/
+.tmp/
+pids
+*.pid
+*.seed
+*.pid.lock
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# AI Agents
+.agents/
+.claude/
+AGENTS.md
+CLAUDE.md
+
 # generated native folders
 /ios
 /android
-eas.json

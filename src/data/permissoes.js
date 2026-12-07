@@ -8,8 +8,8 @@ export const permissoes = {
      emitirRelatorio: false, // Acesso a relatórios de fichas e convênios em Excel
   },
   fiscal: {
-    adicionarFicha: false, // o Fiscal não registra fichas comuns (nem manual, nem por QR Code)
-    cadastroDetalhado: false,
+    adicionarFicha: true, // registro manual e por QR Code no restaurante vinculado
+    cadastroDetalhado: true,
     excluirFicha: true,
     aprovarConvenio: false,
     emitirRelatorio: false,
@@ -29,7 +29,7 @@ export const permissoes = {
     emitirRelatorio: true, //Somente o admin pode emitir relatórios, pois ele tem acesso a todos os restaurantes e empresas
   },
 };
- 
+
 // Responde se o usuário logado pode fazer a ação. Perfil ou ação desconhecidos = não pode.
 export function podeFazer(usuario, acao) {
   return permissoes[usuario?.perfil]?.[acao] === true;

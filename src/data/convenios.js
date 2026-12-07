@@ -1,9 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { apiGet } from './api';
 
 // Arquivo central dos pedidos de convênio: usado pela tela da empresa, pela do admin e pelas listas.
-
-// Módulo de armazenamento pelo Async; Remover ao integrar banco de dados
-export const CHAVE_CONVENIOS = '@openmesa:convenios';
 
 // Situações possíveis de um pedido
 export const STATUS = {
@@ -35,19 +32,13 @@ export function dataHoje() {
   return new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 }
 
-// Lê a lista de pedidos gravada (lista vazia se ainda não existe nada)
+// Reads shared requests from the NestJS API.
 export async function lerConvenios() {
-  const dados = await AsyncStorage.getItem(CHAVE_CONVENIOS);
-  const lista = dados ? JSON.parse(dados) : [];
+  const lista = await apiGet('/convenio-registros');
 
   if (!Array.isArray(lista)) {
-    throw new Error('Os dados salvos não estão em uma lista válida.');
+    throw new Error('A resposta de pedidos de convênio não é uma lista válida.');
   }
 
   return lista;
-}
-
-// Grava a lista de pedidos inteira
-export async function salvarConvenios(lista) {
-  await AsyncStorage.setItem(CHAVE_CONVENIOS, JSON.stringify(lista));
 }

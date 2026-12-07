@@ -10,13 +10,10 @@ import {
 import Input from '../components/Input';
 import Botao from '../components/Botao';
 import { useAuth } from '../context/AuthContext';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { usuarios as usuariosIniciais } from '../data/usuarios';
-
-const CHAVE = '@openmesa:usuarios';
+import { apiPost } from '../data/api';
 
 export default function LoginScreen() {
-  const { entrar } = useAuth();
+  const { entrar, erroRestauracao } = useAuth();
 
   const [usuario, setUsuario] = useState('');
   const [senha, setSenha] = useState('');
@@ -43,32 +40,13 @@ export default function LoginScreen() {
   if (temErro) return;
 
   try {
-    const dados = await AsyncStorage.getItem(CHAVE);
-
-    const listaUsuarios = dados
-      ? JSON.parse(dados)
-      : usuariosIniciais;
-
-    const encontrado = listaUsuarios.find(
-      (u) =>
-        u.usuario === usuario.trim().toLowerCase() &&
-        u.senha === senha &&
-        u.ativo !== false
-    );
-
-    if (!encontrado) {
-      setErroSenha('Usuário ou senha inválidos');
-      return;
-    }
-
-    entrar({
-      nome: encontrado.nome,
-      perfil: encontrado.perfil,
-      restaurante: encontrado.restaurante,
+    const sessao = await apiPost('/auth/login', {
+      usuario: usuario.trim().toLowerCase(),
+      senha,
     });
+    await entrar(sessao);
   } catch (erro) {
-    console.log('Erro ao consultar usuários:', erro);
-    setErroSenha('Não foi possível realizar o login.');
+    setErroSenha(erro.message || 'Não foi possível realizar o login.');
   }
 };
 
@@ -99,6 +77,10 @@ export default function LoginScreen() {
         <Text style={styles.subtitulo}>
           Entre para continuar
         </Text>
+
+        {erroRestauracao ? (
+          <Text style={styles.mensagemErro}>{erroRestauracao}</Text>
+        ) : null}
 
         {/* Formulário */}
         <View style={styles.formulario}>
@@ -202,6 +184,12 @@ const styles = StyleSheet.create({
     marginTop: 35,
     fontSize: 13,
     color: '#9CA3AF',
+  },
+  mensagemErro: {
+    color: '#B3261E',
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 16,
   },
 
 });
