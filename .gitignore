@@ -77,12 +77,6 @@ pids
 *.pid.lock
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
-# AI Agents
-.agents/
-.claude/
-AGENTS.md
-CLAUDE.md
-
 # generated native folders
 /ios
 /android
