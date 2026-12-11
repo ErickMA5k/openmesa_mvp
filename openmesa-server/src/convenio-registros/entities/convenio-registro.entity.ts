@@ -23,7 +23,7 @@ export class ConvenioRegistro {
 	quantidade!: number;
 
 	@Column({ name: 'DATA_PEDIDO', type: 'date' })
-	dataPedido!: Date;
+	dataPedido!: Date | string;
 
 	@Column({ name: 'OBSERVACAO', type: 'varchar2', length: 500, nullable: true })
 	observacao!: string | null;
@@ -40,5 +40,5 @@ export class ConvenioRegistro {
 	decididoPor!: string | null;
 
 	@Column({ name: 'DATA_DECISAO', type: 'date', nullable: true })
-	dataDecisao!: Date | null;
+	dataDecisao!: Date | string | null;
 }
