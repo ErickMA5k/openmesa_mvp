@@ -9,19 +9,17 @@ import { cores, espacos, fontes } from '../theme';
 
 //Botões que o Caixa vê (o Fiscal também usa todos eles)
 const botoesCaixa = [
-  { titulo: 'Adicionar Ficha', descricao: 'Registrar uma nova ficha', tela: 'AdicionarFicha', simbolo: '+', principal: true },
   { titulo: 'Histórico', descricao: 'Consultar fichas registradas', tela: 'Historico', simbolo: '≡' },
   { titulo: 'Calendário', descricao: 'Visualizar fichas por data', tela: 'Calendario', simbolo: '□' },
-  { titulo: 'Escanear QR Code', descricao: 'Ler o QR Code das fichas', tela: 'QRCode', simbolo: '▣' },
 ];
 
-//Telas de registro de fichas: só o Caixa usa (o Fiscal usa só os de consulta)
-const telasSoDoCaixa = ['AdicionarFicha', 'QRCode'];
 
-//Botões do Fiscal: os de consulta do Caixa + os convênios já aprovados pelo admin para o restaurante dele
+//Botões do Fiscal: Todos os elementos do caixa menos a de criação de QR Codes
 const botoesFiscal = [
-  // copia os botões do Caixa, menos os de registrar ficha
-  ...botoesCaixa.filter((b) => !telasSoDoCaixa.includes(b.tela)),
+  // copia os botões do Caixa
+  { titulo: 'Adicionar Ficha', descricao: 'Registrar uma nova ficha', tela: 'AdicionarFicha', simbolo: '+', principal: true },
+  { titulo: 'Escanear QR Code', descricao: 'Ler o QR Code das fichas', tela: 'QRCode', simbolo: '▣' },
+   ...botoesCaixa,
   { titulo: 'Marmitas de convênio', descricao: 'Pedidos de convênio aprovados', tela: 'MarmitasConvenio', simbolo: '≡' },
 ];
 

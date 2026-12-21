@@ -193,7 +193,7 @@ export function FichasProvider({ children }) {
       throw new Error('Informe um valor válido.');
     }
 
-    // Quem pode registrar: o Caixa registra fichas comuns; o Fiscal ou o Admin registram fichas de convênio
+    // Quem pode registrar: o Fiscal registra fichas. Empresas podem solicitar doações e os usuários admin realizam a aprovação
     const podeRegistrar =
       tipo === TIPOS.CONVENIO
         ? podeFazer(usuario, 'aprovarConvenio') || podeFazer(usuario, 'incluirConvenio')

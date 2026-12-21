@@ -9,6 +9,7 @@ import HistoricoScreen from '../screens/HistoricoScreen';
 import GerenciarUsuariosScreen from '../screens/GerenciarUsuariosScreen';
 import CalendarioScreen from '../screens/CalendarioScreen';
 import QRCodeScreen from '../screens/QRCodeScreen';
+// eslint-disable-next-line no-unused-vars
 import EmBreveScreen from '../screens/EmBreveScreen';
 import RequisitarConvenioScreen from '../screens/RequisitarConvenioScreen';
 import HistoricoConveniosScreen from '../screens/HistoricoConveniosScreens';
@@ -34,29 +35,25 @@ export default function AppNavigator() {
             component={CalendarioScreen}
             options={{ title: 'Calendário' }}
           />
-
-          {usuario.perfil === 'caixa' && (
-            <>
-              <Stack.Screen
-                name="AdicionarFicha"
-                component={AdicionarFichaScreen}
-                options={{ title: 'Adicionar Ficha' }}
-              />
-              <Stack.Screen
-                name="QRCode"
-                component={QRCodeScreen}
-                options={{ headerShown: false }}
-              />
-            </>
-          )}
-
-          {usuario.perfil === 'fiscal' && (
-            <Stack.Screen
-              name="MarmitasConvenio"
-              component={MarmitasConvenioScreen}
-              options={{ title: 'Marmitas de convênio' }}
-            />
-          )}
+      {usuario.perfil === 'fiscal' && (
+      <>
+    <Stack.Screen
+      name="AdicionarFicha"
+      component={AdicionarFichaScreen}
+      options={{ title: 'Adicionar Ficha' }}
+    />
+    <Stack.Screen
+      name="MarmitasConvenio"
+      component={MarmitasConvenioScreen}
+      options={{ title: 'Marmitas de convênio' }}
+    />
+    <Stack.Screen
+      name="QRCode"
+      component={QRCodeScreen}
+      options={{ headerShown: false }}
+    />
+  </>
+)}
 
           {usuario.perfil === 'admin' && (
             <>

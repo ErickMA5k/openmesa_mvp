@@ -1,15 +1,15 @@
 //Usaremos esse arquivo para determinar as permissões entre os perfis sem a necessidade de criar telas para cada função
 export const permissoes = {
   caixa: {
-    adicionarFicha: true, // registrar fichas de marmita e refeição (manual e QR Code)
-    cadastroDetalhado: false, // formulário detalhado
+    adicionarFicha: false, // registrar fichas de marmita e refeição (manual e QR Code)
+    cadastroDetalhado: false, // formulário detalhado, inativo no momento, mas pode ser reativado caso necessário
     excluirFicha: false, // Refente a capacidade de excluir do histórico
     aprovarConvenio: false, // aprovar ou recusar pedidos de convênio
-     emitirRelatorio: false, // Acesso a relatórios de fichas e convênios em Excel
+    emitirRelatorio: false, // Acesso a relatórios de fichas e convênios em Excel
   },
   fiscal: {
-    adicionarFicha: true, // o Fiscal não registra fichas comuns (nem manual, nem por QR Code)
-    cadastroDetalhado: true,
+    adicionarFicha: true, 
+    cadastroDetalhado: false,
     excluirFicha: true,
     aprovarConvenio: false,
     emitirRelatorio: false,

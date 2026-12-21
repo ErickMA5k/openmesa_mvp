@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
  
 import {
+  // eslint-disable-next-line no-unused-vars
   View,
   Text,
+  // eslint-disable-next-line no-unused-vars
   TextInput,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
 } from 'react-native';
 import PopupFichas from '../components/popupFichas';
+// eslint-disable-next-line no-unused-vars
 import { useFichas, TIPOS, valorFicha } from '../context/FichasContext';
 import { useAuth } from '../context/AuthContext';
 import { podeFazer } from '../data/permissoes';
@@ -22,17 +25,21 @@ export default function AdicionarFichaScreen({ navigation }) {
   const { usuario } = useAuth();
   const { nomeDoRestaurante } = useRestaurantes();
   const nomeRestaurante = nomeDoRestaurante(usuario?.restaurante);
-  // Só alguns perfis (ver data/permissoes.js) podem usar o cadastro detalhado
+  // Inativo no momento, pode ser reutilizado caso necessário
+  // eslint-disable-next-line no-unused-vars
   const podeCadastroDetalhado = podeFazer(usuario, 'cadastroDetalhado');
   const [tipo, setTipo] = useState('');
   const [quantidade, setQuantidade] = useState('');
+  // eslint-disable-next-line no-unused-vars
   const [erro, setErro] = useState('');
   const [sucesso, setSucesso] = useState(false);
   const [salvando, setSalvando] = useState(false);
  
   const quantidadeNumero = Number(quantidade) || 0;
     // O valor da ficha é fixo (vem do contexto); aqui só preparamos o texto "2,00" para mostrar
+  // eslint-disable-next-line no-unused-vars
   const valorTexto = valorFicha.toFixed(2).replace('.', ',');
+  // eslint-disable-next-line no-unused-vars
   const total = quantidadeNumero * valorFicha;
  
   // A mensagem de sucesso some sozinha depois de alguns segundos
@@ -43,6 +50,7 @@ export default function AdicionarFichaScreen({ navigation }) {
   }, [sucesso]);
  
   // Atualiza um campo e apaga o aviso de erro anterior
+  // eslint-disable-next-line no-unused-vars
   function aoDigitar(atualizarCampo) {
     return (texto) => {
       atualizarCampo(texto);
@@ -50,20 +58,18 @@ export default function AdicionarFichaScreen({ navigation }) {
     };
   }
  
+  // eslint-disable-next-line no-unused-vars
   function selecionarTipo(novoTipo) {
     setTipo(novoTipo);
     setErro('');
   }
  
+  // eslint-disable-next-line no-unused-vars
   const salvarFicha = async () => {
     setSucesso(false);
 
-    //Essa opção normalmente não aparece para o usuário caixa, contudo, criei essa função para proteger o sistema caso alguma futura alteração ou falha venha a fazer o botão a aparecer
-    if (!podeCadastroDetalhado) {
-      setErro('Seu perfil não tem permissão para o cadastro detalhado.');
-      return;
-    }
- 
+  
+
     if (!tipo) {
       setErro('Selecione o tipo da ficha.');
       return;
@@ -96,6 +102,7 @@ export default function AdicionarFichaScreen({ navigation }) {
     }
   };
  
+  // eslint-disable-next-line no-unused-vars
   const botaoDesabilitado = salvando || carregando;
  
   return (
@@ -110,101 +117,7 @@ export default function AdicionarFichaScreen({ navigation }) {
  
       <PopupFichas />
  
-      {podeCadastroDetalhado && (
-      <>
-      <Text style={styles.label}>Cadastro detalhado</Text>
- 
-      <Text style={styles.label}>Tipo</Text>
- 
-      <View style={styles.opcoesTipo}>
-        <TouchableOpacity
-          style={[
-            styles.opcaoTipo,
-            tipo === TIPOS.MARMITA && styles.opcaoSelecionada,
-          ]}
-          onPress={() => selecionarTipo(TIPOS.MARMITA)}
-        >
-          <Text
-            style={[
-              styles.textoOpcao,
-              tipo === TIPOS.MARMITA && styles.textoSelecionado,
-            ]}
-          >
-            Marmita
-          </Text>
-        </TouchableOpacity>
- 
-        <TouchableOpacity
-          style={[
-            styles.opcaoTipo,
-            tipo === TIPOS.REFEICAO && styles.opcaoSelecionada,
-          ]}
-          onPress={() => selecionarTipo(TIPOS.REFEICAO)}
-        >
-          <Text
-            style={[
-              styles.textoOpcao,
-              tipo === TIPOS.REFEICAO && styles.textoSelecionado,
-            ]}
-          >
-            Refeição
-          </Text>
-        </TouchableOpacity>
-      </View>
- 
-      <Text style={styles.label}>Local</Text>
- 
-      {/* Local fixo: mostra o restaurante do cadastro e não pode ser editado */}
-      <TextInput
-        style={[styles.input, { backgroundColor: '#F5F5F5' }]}
-        value={nomeRestaurante}
-        editable={false}
-      />
- 
-      <Text style={styles.label}>Quantidade</Text>
- 
-      <TextInput
-        style={styles.input}
-        placeholder="Ex.: 10"
-        keyboardType="numeric"
-        value={quantidade}
-        onChangeText={aoDigitar(setQuantidade)}
-      />
- 
-      <Text style={styles.label}>Valor por refeição</Text>
- 
-       {/* Valor fixo: mostra o valor da ficha e não pode ser editado */}
-      <TextInput
-        style={[styles.input, { backgroundColor: '#F5F5F5' }]}
-        value={valorTexto}
-        editable={false}
-      />
- 
-      <View style={styles.totalContainer}>
-        <Text style={styles.totalLabel}>Total</Text>
- 
-        <Text style={styles.total}>
-          R$ {total.toFixed(2).replace('.', ',')}
-        </Text>
-      </View>
- 
-      {erro !== '' && <Text style={styles.mensagemErro}>{erro}</Text>}
- 
-      {sucesso && (
-        <Text style={styles.mensagemSucesso}>Ficha cadastrada com sucesso!</Text>
-      )}
- 
-      <TouchableOpacity
-        style={[styles.botaoSalvar, botaoDesabilitado && styles.botaoDesabilitado]}
-        onPress={salvarFicha}
-        disabled={botaoDesabilitado}
-      >
-        <Text style={styles.textoBotao}>
-          {salvando ? 'Salvando...' : 'Salvar Ficha'}
-        </Text>
-      </TouchableOpacity>
-      </>
-      )}
+    
  
       <TouchableOpacity
         style={styles.botaoCancelar}
