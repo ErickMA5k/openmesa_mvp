@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { apiGet } from '../data/api';
-import { restaurantesIniciais } from '../data/restaurantes';
+import { useAuth } from './AuthContext';
 
 const RestaurantesContext = createContext(null);
 
@@ -9,14 +9,27 @@ function ordenarRestaurantes(lista) {
 }
 
 export function RestaurantesProvider({ children }) {
-  const [restaurantes, setRestaurantes] = useState(restaurantesIniciais);
+  const { usuario } = useAuth();
+  const [restaurantes, setRestaurantes] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+  const username = usuario?.usuario;
 
   useEffect(() => {
     let ativo = true;
+    if (!username) {
+      Promise.resolve().then(() => {
+        if (ativo) {
+          setRestaurantes([]);
+          setCarregando(false);
+          setErro('');
+        }
+      });
+      return undefined;
+    }
 
     async function carregarRestaurantes() {
+      setCarregando(true);
       try {
         const dados = await apiGet('/restaurantes');
         if (!Array.isArray(dados)) {
@@ -28,7 +41,8 @@ export function RestaurantesProvider({ children }) {
           setErro('');
         }
       } catch (erroCarregamento) {
-        if (ativo) setErro(erroCarregamento.message || 'Falha ao carregar restaurantes.');
+        if (ativo)         setErro(erroCarregamento.message || 'Falha ao carregar restaurantes.');
+        setRestaurantes([]);
       } finally {
         if (ativo) setCarregando(false);
       }
@@ -38,7 +52,7 @@ export function RestaurantesProvider({ children }) {
     return () => {
       ativo = false;
     };
-  }, []);
+  }, [username]);
 
   const valor = useMemo(() => ({
     restaurantes,

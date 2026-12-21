@@ -1,9 +1,16 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
 import { CreateFichaDto } from './dto/create-ficha.dto.js';
 import { ListFichasQueryDto } from './dto/list-fichas-query.dto.js';
 import { Ficha } from './entities/ficha.entity.js';
+import type { AuthenticatedUser } from '../auth/auth.decorators.js';
 
 @Injectable()
 export class FichasService {
@@ -12,18 +19,55 @@ export class FichasService {
     private readonly fichasRepository: Repository<Ficha>,
   ) {}
 
-  create(createFichaDto: CreateFichaDto) {
-    return {
-      message: 'Ficha preparada para persistência no Oracle',
-      dados: createFichaDto,
-    };
+  async create(createFichaDto: CreateFichaDto, usuario: AuthenticatedUser) {
+    if (usuario.perfil !== 'fiscal') {
+      throw new ForbiddenException('Seu perfil não pode registrar fichas.');
+    }
+    if (!usuario.restauranteId) {
+      throw new ForbiddenException('Seu usuário não está associado a um restaurante.');
+    }
+
+    const dataVenda = createFichaDto.data
+      ? this.parseData(createFichaDto.data)
+      : new Date();
+    const ficha = this.fichasRepository.create({
+      id: randomUUID(),
+      tipo: createFichaDto.tipo,
+      quantidade: createFichaDto.quantidade,
+      valor: createFichaDto.valor ?? 2,
+      local: createFichaDto.local?.trim() || null,
+      dataVenda,
+      hora: createFichaDto.hora ?? this.horaAgora(),
+      restauranteId: usuario.restauranteId,
+      destino: null,
+      pedidoId: null,
+    });
+    await this.fichasRepository.save(ficha);
+    const salva = await this.fichasRepository.findOne({ where: { id: ficha.id } });
+    if (!salva) throw new NotFoundException('A ficha foi gravada, mas não pôde ser consultada.');
+    return this.toResponse(salva);
   }
 
-  async findAll(query: ListFichasQueryDto) {
+  async findAll(query: ListFichasQueryDto, usuario: AuthenticatedUser) {
+    if (usuario.perfil === 'empresa') {
+      throw new ForbiddenException('Seu perfil não pode consultar fichas.');
+    }
     const queryBuilder = this.fichasRepository
       .createQueryBuilder('ficha')
       .orderBy('ficha.dataVenda', 'DESC')
       .addOrderBy('ficha.hora', 'DESC');
+
+    if (usuario.perfil !== 'admin') {
+      if (!usuario.restauranteId) {
+        throw new ForbiddenException('Seu usuário não está associado a um restaurante.');
+      }
+      if (query.restauranteId && query.restauranteId !== usuario.restauranteId) {
+        throw new ForbiddenException('Não é permitido consultar outro restaurante.');
+      }
+      queryBuilder.andWhere('ficha.restauranteId = :restauranteId', {
+        restauranteId: usuario.restauranteId,
+      });
+    }
 
     if (query.tipo) {
       queryBuilder.andWhere('ficha.tipo = :tipo', { tipo: query.tipo });
@@ -53,16 +97,50 @@ export class FichasService {
     return fichas.map((ficha) => this.toResponse(ficha));
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, usuario: AuthenticatedUser) {
     const ficha = await this.fichasRepository.findOne({ where: { id } });
     if (!ficha) {
       throw new NotFoundException(`Ficha ${id} não encontrada.`);
     }
+    if (
+      usuario.perfil === 'empresa' ||
+      (usuario.perfil !== 'admin' && ficha.restauranteId !== usuario.restauranteId)
+    ) {
+      throw new ForbiddenException('Não é permitido consultar esta ficha.');
+    }
     return this.toResponse(ficha);
   }
 
-  remove(id: string) {
+  async remove(id: string, usuario: AuthenticatedUser) {
+    const ficha = await this.fichasRepository.findOne({ where: { id } });
+    if (!ficha) throw new NotFoundException(`Ficha ${id} não encontrada.`);
+    if (usuario.perfil !== 'admin' && ficha.restauranteId !== usuario.restauranteId) {
+      throw new ForbiddenException('Não é permitido remover esta ficha.');
+    }
+    await this.fichasRepository.remove(ficha);
     return { removida: true, id };
+  }
+
+  private parseData(data: string) {
+    const [, dia, mes, ano] = data.match(/^(\d{2})\/(\d{2})\/(\d{4})$/) ?? [];
+    if (!dia || !mes || !ano) throw new BadRequestException('Data de ficha inválida.');
+    const parsed = new Date(Date.UTC(Number(ano), Number(mes) - 1, Number(dia)));
+    if (
+      parsed.getUTCFullYear() !== Number(ano) ||
+      parsed.getUTCMonth() !== Number(mes) - 1 ||
+      parsed.getUTCDate() !== Number(dia)
+    ) {
+      throw new BadRequestException('Data de ficha inválida.');
+    }
+    return parsed;
+  }
+
+  private horaAgora() {
+    return new Date().toLocaleTimeString('pt-BR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'America/Sao_Paulo',
+    });
   }
 
   private obterIntervalo(query: ListFichasQueryDto) {
@@ -148,10 +226,12 @@ export class FichasService {
       tipo: ficha.tipo,
       quantidade: Number(ficha.quantidade),
       valor: Number(ficha.valor),
-      total: Number(ficha.total),
+      total: ficha.total == null
+        ? Number(ficha.quantidade) * Number(ficha.valor)
+        : Number(ficha.total),
       data: ficha.dataVenda,
       hora: ficha.hora ?? '',
-      local: 'Não informado',
+      local: ficha.local ?? 'Não informado',
       restaurante: ficha.restauranteId,
       destino: ficha.destino ?? undefined,
       pedidoId: ficha.pedidoId ?? undefined,

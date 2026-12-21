@@ -8,7 +8,10 @@ const ativoTransformer: ValueTransformer = {
   from: (value: number | string | null) => Number(value) === 1,
 };
 
-@Entity({ name: 'USUARIOS', schema: 'ADMIN' })
+@Entity({
+  name: 'USUARIOS',
+  schema: process.env.DATABASE_SCHEMA ?? 'ADMIN',
+})
 export class Usuario {
   @PrimaryColumn({ name: 'USUARIO', type: 'varchar2', length: 50 })
   usuario!: string;

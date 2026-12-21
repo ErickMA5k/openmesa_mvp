@@ -28,7 +28,7 @@ const botoesFiscal = [
 //- MarmitasConvenio: o admin já vê e decide os convênios na tela de Aprovação
 const telasForaDoAdmin = ['AdicionarFicha', 'QRCode', 'MarmitasConvenio'];
 
-//Lista de botões de cada perfil. A chave é o mesmo "perfil" do usuarios.js
+//Lista de botões de cada perfil.
 const botoesPorPerfil = {
   caixa: botoesCaixa,
   fiscal: botoesFiscal,

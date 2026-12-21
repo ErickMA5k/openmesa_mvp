@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateRestauranteDto } from './dto/create-restaurante.dto.js';
@@ -11,11 +11,17 @@ export class RestaurantesService {
     private readonly restaurantesRepository: Repository<Restaurante>,
   ) {}
 
-  create(createRestauranteDto: CreateRestauranteDto) {
-    return {
-      message: 'Restaurante preparado para persistência no Oracle',
-      dados: createRestauranteDto,
-    };
+  async create(createRestauranteDto: CreateRestauranteDto) {
+    const id = createRestauranteDto.id.trim().toLowerCase();
+    if (await this.restaurantesRepository.findOne({ where: { id } })) {
+      throw new ConflictException('Este restaurante já está cadastrado.');
+    }
+    return this.restaurantesRepository.save(
+      this.restaurantesRepository.create({
+        id,
+        nome: createRestauranteDto.nome.trim(),
+      }),
+    );
   }
 
   findAll() {
@@ -30,7 +36,9 @@ export class RestaurantesService {
     });
   }
 
-  findOne(id: string) {
-    return { id };
+  async findOne(id: string) {
+    const restaurante = await this.restaurantesRepository.findOne({ where: { id } });
+    if (!restaurante) throw new NotFoundException(`Restaurante ${id} não encontrado.`);
+    return restaurante;
   }
 }

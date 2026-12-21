@@ -10,6 +10,8 @@ import { Ficha } from './fichas/entities/ficha.entity.js';
 import { Usuario } from './usuarios/entities/usuario.entity.js';
 import { ConvenioRegistrosModule } from './convenio-registros/convenio-registros.module.js';
 import { ConvenioRegistro } from './convenio-registros/entities/convenio-registro.entity.js';
+import { AuthModule } from './auth/auth.module.js';
+import { Public } from './auth/auth.decorators.js';
 
 @Injectable()
 class AppService {
@@ -23,6 +25,7 @@ class AppController {
   constructor(private readonly appService: AppService) {}
 
   @Get()
+  @Public()
   getHealth() {
     return this.appService.getHealth();
   }
@@ -35,6 +38,7 @@ class AppController {
       type: 'oracle',
       username: process.env.DATABASE_USER,
       password: process.env.DATABASE_PASSWORD,
+      schema: process.env.DATABASE_SCHEMA ?? 'ADMIN',
       connectString: process.env.ORACLE_CONNECT_STRING,
       extra: {
         configDir: process.env.ORACLE_WALLET_LOCATION,
@@ -44,6 +48,7 @@ class AppController {
       entities: [Restaurante, Ficha, Usuario, ConvenioRegistro],
       synchronize: false,
     }),
+    AuthModule,
     ObserveModule.forRoot({
       appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',

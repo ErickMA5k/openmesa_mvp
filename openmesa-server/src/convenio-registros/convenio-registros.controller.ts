@@ -2,33 +2,43 @@ import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/commo
 import { ConvenioRegistrosService } from './convenio-registros.service.js';
 import { CreateConvenioRegistroDto } from './dto/create-convenio-registro.dto.js';
 import { UpdateConvenioRegistroDto } from './dto/update-convenio-registro.dto.js';
+import { CurrentUser, Roles, type AuthenticatedUser } from '../auth/auth.decorators.js';
 
 @Controller('convenio-registros')
 export class ConvenioRegistrosController {
   constructor(private readonly convenioRegistrosService: ConvenioRegistrosService) {}
 
   @Post()
-  create(@Body() createConvenioRegistroDto: CreateConvenioRegistroDto) {
-    return this.convenioRegistrosService.create(createConvenioRegistroDto);
+  create(
+    @Body() createConvenioRegistroDto: CreateConvenioRegistroDto,
+    @CurrentUser() usuario: AuthenticatedUser,
+  ) {
+    return this.convenioRegistrosService.create(createConvenioRegistroDto, usuario);
   }
 
   @Get()
-  findAll() {
-    return this.convenioRegistrosService.findAll();
+  findAll(@CurrentUser() usuario: AuthenticatedUser) {
+    return this.convenioRegistrosService.findAll(usuario);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.convenioRegistrosService.findOne(id);
+  findOne(@Param('id') id: string, @CurrentUser() usuario: AuthenticatedUser) {
+    return this.convenioRegistrosService.findOne(id, usuario);
   }
 
+  @Roles('admin')
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateConvenioRegistroDto: UpdateConvenioRegistroDto) {
-    return this.convenioRegistrosService.update(+id, updateConvenioRegistroDto);
+  update(
+    @Param('id') id: string,
+    @Body() updateConvenioRegistroDto: UpdateConvenioRegistroDto,
+    @CurrentUser() usuario: AuthenticatedUser,
+  ) {
+    return this.convenioRegistrosService.update(id, updateConvenioRegistroDto, usuario);
   }
 
+  @Roles('admin')
   @Delete(':id')
   remove(@Param('id') id: string) {
-    return this.convenioRegistrosService.remove(+id);
+    return this.convenioRegistrosService.remove(id);
   }
 }

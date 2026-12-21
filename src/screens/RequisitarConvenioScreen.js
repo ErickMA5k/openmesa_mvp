@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useRestaurantes } from '../context/RestaurantesContext';
-import { STATUS, dataHoje, lerConvenios, salvarConvenios } from '../data/convenios';
+import { apiPost } from '../data/api';
 
 export default function RequisitarConvenioScreen({ navigation }) {
   const { usuario } = useAuth();
@@ -51,19 +51,12 @@ export default function RequisitarConvenioScreen({ navigation }) {
     setSalvando(true);
 
     try {
-      const lista = await lerConvenios();
-
-      lista.push({
-        id: String(Date.now()),
+      await apiPost('/convenio-registros', {
         empresa: empresa.trim(),
-        restaurante: restauranteId, // é com este campo que o fiscal certo enxerga o pedido
+        restauranteId,
         quantidade: qtd,
         observacao: observacao.trim(),
-        data: dataHoje(),
-        status: STATUS.PENDENTE, // todo pedido nasce pendente: o admin precisa aprovar
       });
-
-      await salvarConvenios(lista);
 
       setSucesso('Requisição enviada! Aguardando aprovação do administrador.');
       setEmpresa(usuario?.perfil === 'empresa' ? usuario.nome : '');
@@ -95,7 +88,7 @@ export default function RequisitarConvenioScreen({ navigation }) {
       <Text style={styles.label}>Restaurante</Text>
       {erroRestaurantes !== '' && (
         <Text style={styles.mensagemErro}>
-          Usando a lista local de restaurantes: {erroRestaurantes}
+          Não foi possível carregar os restaurantes: {erroRestaurantes}
         </Text>
       )}
 

@@ -35,8 +35,10 @@ Restaurante Popular Jaiara
 - HTML  
 - CSS  
 - JavaScript
+- Typescript
 - React.Native
 - Expo Go  
+- Nest.JS
 
 ---
 
@@ -60,15 +62,14 @@ Em desenvolvimento - Encontra-se no estágio da Sprint 01
 - Sprint 4: Integração com banco de dados e validação
 
 ## Usuários de teste
-
+//Credenciais provisórias, quando o app for lançado a produção, novas credenciais serão criadas pelo ADMIN
 | Usuário | Senha | Nome | Perfil |
 | :--- | :--- | :--- | :--- |
-| caixa1 | 1234 | Caixa1 | caixa |
-| caixa2 | 1234 | Caixa2 | caixa |
-| empresa1 | 1234 | Empresa 1| empresa
-| admin1 | 1234 | Administrador | admin
+| caixa1 | 12345678 | Caixa1 | caixa |
+| fiscal1 | 12345678 | Fiscal-Teste | fiscal|
+| empresa1 | 12345678 | Empresa-Teste| empresa
 
-Dados apenas para teste, guardados em `src/data/usuarios.js`. Serão substituídos pelo cadastro real quando o banco de dados for incluído.
+
 
 ## Estrutura principal
 
@@ -85,3 +86,12 @@ npm start
 ```
 
 Em seguida, escolha o alvo desejado no menu do Expo (`android`, `ios` ou `web`).
+
+## Builds mobile com EAS
+
+O `eas.json` define dois perfis Android:
+
+- `preview`: APK de distribuição interna para testes.
+- `production`: AAB para publicação.
+
+Ambos configuram `EXPO_PUBLIC_API_URL` como `https://openmesa-api.duckdns.org`. O app mobile chama essa API; somente o backend acessa o Oracle. 

@@ -1,4 +1,5 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { ActivityIndicator, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { cores } from '../theme';
 
@@ -20,7 +21,15 @@ import RelatorioScreen from '../screens/RelatorioScreen';
 const Stack = createNativeStackNavigator();
 
 export default function AppNavigator() {
-  const { usuario } = useAuth();
+  const { usuario, carregando } = useAuth();
+
+  if (carregando) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
 
   return (
     <Stack.Navigator

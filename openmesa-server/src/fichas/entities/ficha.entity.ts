@@ -2,7 +2,10 @@ export type TipoFicha = 'Marmita' | 'Refeição' | 'Convênio';
 
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
-@Entity({ name: 'FICHAS', schema: 'ADMIN' })
+@Entity({
+  name: 'FICHAS',
+  schema: process.env.DATABASE_SCHEMA ?? 'ADMIN',
+})
 export class Ficha {
   @PrimaryColumn({ name: 'ID', type: 'varchar2', length: 50 })
   id!: string;
@@ -16,10 +19,13 @@ export class Ficha {
   @Column({ name: 'VALOR', type: 'number', precision: 10, scale: 2 })
   valor!: number;
 
+  @Column({ name: 'LOCAL', type: 'varchar2', length: 100, nullable: true })
+  local!: string | null;
+
   @Column({
     name: 'TOTAL',
     type: 'number',
-    precision: 10,
+    precision: 16,
     scale: 2,
     insert: false,
     update: false,

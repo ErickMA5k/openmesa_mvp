@@ -2,7 +2,10 @@ import { Column, Entity, PrimaryColumn } from 'typeorm';
 
 export type StatusConvenio = 'pendente' | 'aprovado' | 'recusado';
 
-@Entity({ name: 'PEDIDOS_CONVENIO', schema: 'ADMIN' })
+@Entity({
+  name: 'PEDIDOS_CONVENIO',
+  schema: process.env.DATABASE_SCHEMA ?? 'ADMIN',
+})
 export class ConvenioRegistro {
 	@PrimaryColumn({ name: 'ID', type: 'varchar2', length: 50 })
 	id!: string;
@@ -20,7 +23,7 @@ export class ConvenioRegistro {
 	quantidade!: number;
 
 	@Column({ name: 'DATA_PEDIDO', type: 'date' })
-	dataPedido!: Date;
+	dataPedido!: Date | string;
 
 	@Column({ name: 'OBSERVACAO', type: 'varchar2', length: 500, nullable: true })
 	observacao!: string | null;
@@ -37,5 +40,5 @@ export class ConvenioRegistro {
 	decididoPor!: string | null;
 
 	@Column({ name: 'DATA_DECISAO', type: 'date', nullable: true })
-	dataDecisao!: Date | null;
+	dataDecisao!: Date | string | null;
 }
