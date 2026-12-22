@@ -9,24 +9,26 @@ import { cores, espacos, fontes } from '../theme';
 
 //Botões que o Caixa vê (o Fiscal também usa todos eles)
 const botoesCaixa = [
+  { titulo: 'Emitir vales QR', descricao: 'Gerar fichas para impressão', tela: 'GerarVales', simbolo: '▦', principal: true },
   { titulo: 'Histórico', descricao: 'Consultar fichas registradas', tela: 'Historico', simbolo: '≡' },
   { titulo: 'Calendário', descricao: 'Visualizar fichas por data', tela: 'Calendario', simbolo: '□' },
 ];
 
+const telasForadoFiscal = ['GerarVales'];
 
 //Botões do Fiscal: Todos os elementos do caixa menos a de criação de QR Codes
 const botoesFiscal = [
   // copia os botões do Caixa
   { titulo: 'Adicionar Ficha', descricao: 'Registrar uma nova ficha', tela: 'AdicionarFicha', simbolo: '+', principal: true },
   { titulo: 'Escanear QR Code', descricao: 'Ler o QR Code das fichas', tela: 'QRCode', simbolo: '▣' },
-   ...botoesCaixa,
+   ... botoesCaixa.filter((b) => !telasForadoFiscal.includes(b.tela)),
   { titulo: 'Marmitas de convênio', descricao: 'Pedidos de convênio aprovados', tela: 'MarmitasConvenio', simbolo: '≡' },
 ];
 
 //Telas que o admin NÃO usa:
 //- AdicionarFicha e QRCode: a ficha é registrada para o restaurante de quem a lança, e o admin não tem restaurante
 //- MarmitasConvenio: o admin já vê e decide os convênios na tela de Aprovação
-const telasForaDoAdmin = ['AdicionarFicha', 'QRCode', 'MarmitasConvenio'];
+const telasForaDoAdmin = ['AdicionarFicha', 'QRCode', 'MarmitasConvenio', 'GerarVales'];
 
 //Lista de botões de cada perfil.
 const botoesPorPerfil = {

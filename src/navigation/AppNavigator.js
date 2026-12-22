@@ -10,6 +10,7 @@ import HistoricoScreen from '../screens/HistoricoScreen';
 import GerenciarUsuariosScreen from '../screens/GerenciarUsuariosScreen';
 import CalendarioScreen from '../screens/CalendarioScreen';
 import QRCodeScreen from '../screens/QRCodeScreen';
+import GerarValesScreen from '../screens/GerarValesScreen';
 // eslint-disable-next-line no-unused-vars
 import EmBreveScreen from '../screens/EmBreveScreen';
 import RequisitarConvenioScreen from '../screens/RequisitarConvenioScreen';
@@ -44,6 +45,13 @@ export default function AppNavigator() {
             component={CalendarioScreen}
             options={{ title: 'Calendário' }}
           />
+          {usuario.perfil === 'caixa' && (
+            <Stack.Screen
+              name="GerarVales"
+              component={GerarValesScreen}
+              options={{ title: 'Gerar ficha' }}
+            />
+          )}
       {usuario.perfil === 'fiscal' && (
       <>
     <Stack.Screen

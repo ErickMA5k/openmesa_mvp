@@ -247,15 +247,34 @@ export function FichasProvider({ children }) {
       const criada = await apiPost('/fichas', {
         tipo,
         quantidade,
-        valor,
-        data: novaFicha.data,
-        hora: novaFicha.hora,
-        restauranteId: restaurante,
         local: novaFicha.local,
       });
       return {
         lista: [...lista, normalizarFichas([criada])[0]],
         resultado: criada,
+      };
+    });
+  }
+
+//Verificação local para validar se o usuário tem permissão para emitar ou validar fichas
+
+  async function emitirValesQr(tipo, quantidade) {
+    if (!podeFazer(usuario, 'emitirValeQr')) {
+      throw new Error('Seu perfil não tem permissão para emitir vales QR.');
+    }
+    return apiPost('/fichas/vales', { tipo, quantidade });
+  }
+
+  async function resgatarValeQr(token) {
+    if (!podeFazer(usuario, 'validarValeQr')) {
+      throw new Error('Seu perfil não tem permissão para validar vales QR.');
+    }
+    return alterarLista(async (lista) => {
+      const resgatada = await apiPost('/fichas/vales/resgatar', { token });
+      const normalizada = normalizarFichas([resgatada])[0];
+      return {
+        lista: [...lista, normalizada],
+        resultado: normalizada,
       };
     });
   }
@@ -309,6 +328,8 @@ export function FichasProvider({ children }) {
     carregando,
     erroCarregamento,
     adicionarFicha,
+    emitirValesQr,
+    resgatarValeQr,
     removerFicha,
     recarregarFichas,
     fichasDoDia,

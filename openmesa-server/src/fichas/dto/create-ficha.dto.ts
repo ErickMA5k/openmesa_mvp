@@ -11,25 +11,7 @@ export class CreateFichaDto {
   quantidade!: number;
 
   @IsOptional()
-  @Min(0)
-  valor?: number;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(30)
-  restauranteId?: string;
-
-  @IsOptional()
   @IsString()
   @MaxLength(100)
   local?: string;
-
-  @IsOptional()
-  @IsString()
-  data?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(5)
-  hora?: string;
 }

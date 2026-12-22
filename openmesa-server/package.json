@@ -8,6 +8,7 @@
   "type": "module",
   "scripts": {
     "build": "nest build",
+    "test": "npm run build && node --test",
     "start": "nest start --env-file .env",
     "start:dev": "nest start --watch --env-file .env",
     "start:prod": "node dist/main"

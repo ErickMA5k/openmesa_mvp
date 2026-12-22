@@ -95,3 +95,5 @@ O `eas.json` define dois perfis Android:
 - `production`: AAB para publicação.
 
 Ambos configuram `EXPO_PUBLIC_API_URL` como `https://openmesa-api.duckdns.org`. O app mobile chama essa API; somente o backend acessa o Oracle. 
+
+

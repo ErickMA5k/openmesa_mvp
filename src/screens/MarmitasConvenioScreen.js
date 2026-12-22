@@ -74,7 +74,7 @@ export default function MarmitasConvenioScreen() {
 
             {ficha ? (
               <Text style={styles.incluido}>
-                ✓ Registrado no histórico em {ficha.data}{ficha.hora ? ` às ${ficha.hora}` : ''}
+                ✓ Aprovado em {ficha.data}{ficha.hora ? ` às ${ficha.hora}` : ''}
               </Text>
             ) : (
               <Text style={styles.incluido}>

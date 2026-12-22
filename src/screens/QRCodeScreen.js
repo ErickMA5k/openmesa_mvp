@@ -25,21 +25,8 @@ const TEMPO_LIBERAR = 800;
 // Configuração fixa do leitor de código de barras (declarada fora para manter a referência estável e evitar reinicializações do scanner)
 const CONFIGURACAO_SCANNER = { barcodeTypes: ['qr'] };
 
-// Converte o texto lido do QR Code em um tipo de ficha (null se não for reconhecido)
-function tipoDoQr(texto) {
-  if (!texto) return null;
-  const valor = texto
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-  if (valor === 'marmita') return TIPOS.MARMITA;
-  if (valor === 'refeicao') return TIPOS.REFEICAO;
-  return null;
-}
-
 export default function QRCodeScreen({ navigation }) {
-  const { adicionarFicha } = useFichas();
+  const { resgatarValeQr } = useFichas();
   const [permissao, pedirPermissao] = useCameraPermissions();
 
   const [marmitas, setMarmitas] = useState(0);
@@ -54,6 +41,7 @@ export default function QRCodeScreen({ navigation }) {
   // Refs guardam valores sem redesenhar a tela (a câmera chama aoLer várias vezes por segundo)
   const travado = useRef(false);      // true enquanto o mesmo QR Code continua na câmera
   const ultimaDeteccao = useRef(0);   // horário em que a câmera viu um QR Code pela última vez
+  const processando = useRef(false);
 
   // A cada 300ms confere se o QR Code saiu da câmera; se saiu, libera uma nova leitura
   useEffect(() => {
@@ -66,71 +54,35 @@ export default function QRCodeScreen({ navigation }) {
     return () => clearInterval(intervalo); // para o relógio ao sair da tela
   }, []);
 
-  // Chamada pela câmera toda vez que ela enxerga um QR Code
-  const aoLer = ({ data }) => {
-    ultimaDeteccao.current = Date.now(); // marca que o QR Code ainda está à vista
-    if (salvando || popup) return;       // gravando ou com pop-up aberto: não conta leituras novas
-    if (travado.current) return;         // já foi lido: ignora até ser reposicionado
+  // Cada vale é validado e resgatado pela API ao ser lido.
+  const aoLer = async ({ data }) => {
+    ultimaDeteccao.current = Date.now();
+    if (salvando || popup || processando.current) return;
+    if (travado.current) return;
     travado.current = true;
-
-    const tipo = tipoDoQr(data);
-    if (!tipo) {
-      setStatus('erro'); // QR Code não reconhecido: contorno vermelho
-      return;
-    }
-
-    if (tipo === TIPOS.MARMITA) setMarmitas((q) => q + 1);
-    else setRefeicoes((q) => q + 1);
-    setStatus('sucesso'); // leitura válida: contorno verde
-  };
-
-  // Registra no histórico as quantidades lidas e avisa o resultado em um pop-up
-  const confirmar = async () => {
-    if (salvando) return; // evita toque duplo em "Confirmar"
-
-    if (marmitas + refeicoes === 0) {
-      setPopup({
-        tipo: 'aviso',
-        titulo: 'Nada para registrar',
-        mensagem: 'Leia ao menos um QR Code antes de confirmar.',
-        voltar: false,
-      });
-      return;
-    }
-
-    // Guarda o que será registrado para mostrar no pop-up depois de zerar os contadores
-    const qtdMarmitas = marmitas;
-    const qtdRefeicoes = refeicoes;
-
+    processando.current = true;
     setSalvando(true);
     try {
-      if (qtdMarmitas > 0) {
-        await adicionarFicha(TIPOS.MARMITA, qtdMarmitas);
-        setMarmitas(0); // zera já: se o próximo registro falhar, estas não são repetidas
-      }
-      if (qtdRefeicoes > 0) {
-        await adicionarFicha(TIPOS.REFEICAO, qtdRefeicoes);
-        setRefeicoes(0);
-      }
-
-      const linhas = [];
-      if (qtdMarmitas > 0) linhas.push(`${qtdMarmitas} ${qtdMarmitas === 1 ? 'marmita' : 'marmitas'}`);
-      if (qtdRefeicoes > 0) linhas.push(`${qtdRefeicoes} ${qtdRefeicoes === 1 ? 'refeição' : 'refeições'}`);
-
+      const ficha = await resgatarValeQr(data);
+      if (ficha.tipo === TIPOS.MARMITA) setMarmitas((q) => q + 1);
+      else setRefeicoes((q) => q + 1);
+      setStatus('sucesso');
       setPopup({
         tipo: 'sucesso',
-        titulo: 'Leituras registradas!',
-        mensagem: `Foram registradas no sistema: ${linhas.join(' e ')}.`,
-        voltar: true,
+        titulo: 'Vale validado',
+        mensagem: `${ficha.tipo} registrada por R$ ${Number(ficha.valor).toFixed(2).replace('.', ',')}.`,
+        voltar: false,
       });
     } catch (erro) {
+      setStatus('erro');
       setPopup({
         tipo: 'erro',
-        titulo: 'Não foi possível registrar',
+        titulo: 'Vale não validado',
         mensagem: erro?.message || 'Tente novamente.',
         voltar: false,
       });
     } finally {
+      processando.current = false;
       setSalvando(false);
     }
   };
@@ -214,7 +166,7 @@ export default function QRCodeScreen({ navigation }) {
         {botaoVoltar}
       </View>
 
-      {/* Contadores e botão de confirmar */}
+      {/* Contadores de vales resgatados nesta sessão */}
       <View style={styles.rodape}>
         <View style={styles.contadores}>
           <View style={styles.contador}>
@@ -226,7 +178,9 @@ export default function QRCodeScreen({ navigation }) {
             <Text style={styles.contadorValor}>{refeicoes}</Text>
           </View>
         </View>
-        <Botao titulo={salvando ? 'Salvando...' : 'Confirmar'} onPress={confirmar} />
+        <Text style={styles.instrucao}>
+          {salvando ? 'Validando vale...' : 'Aponte a câmera para um vale QR válido.'}
+        </Text>
       </View>
 
       {/* Pop-up de resultado (View sobreposta: funciona no celular e no navegador) */}
@@ -265,6 +219,7 @@ const styles = StyleSheet.create({
   setaVoltar: { color: '#FFFFFF', fontSize: 32 },
 
   rodape: { padding: espacos.m },
+  instrucao: { color: '#FFFFFF', textAlign: 'center', marginTop: espacos.p },
   contadores: { flexDirection: 'row', gap: espacos.m, marginBottom: espacos.m },
   contador: { flex: 1, backgroundColor: cores.escura, borderRadius: 16, padding: espacos.m, alignItems: 'center' },
   contadorRotulo: { color: '#DDDDDD', fontSize: 14 },
