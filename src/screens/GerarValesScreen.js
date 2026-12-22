@@ -28,11 +28,75 @@ function escaparHtml(texto) {
   })[caractere]);
 }
 
+function montarHtmlImpressao({ tipo, nomeRestaurante, expiraEm, conteudosQr }) {
+  const nome = escaparHtml(nomeRestaurante);
+  const validade = escaparHtml(expiraEm.replace('T00:00:00-03:00', ''));
+  const itens = conteudosQr.map((conteudoQr) => `
+    <article>
+      <h2>${escaparHtml(tipo)}</h2>
+      ${conteudoQr}
+      <p>${nome}</p>
+      <p>Válido até ${validade}</p>
+      <small>Uso único — apresente ao Fiscal</small>
+    </article>
+  `).join('');
+
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+    @page{margin:12mm}
+    body{font-family:Arial,sans-serif;margin:12mm;background:#fff;color:#000}
+    main{display:grid;grid-template-columns:repeat(2,1fr);gap:8mm}
+    article{border:1px solid #999;border-radius:8px;padding:6mm;text-align:center;break-inside:avoid;page-break-inside:avoid}
+    h2{font-size:16pt;margin:0 0 3mm}
+    img,svg{width:38mm;height:38mm;display:block;margin:0 auto}
+    p{margin:2mm 0;font-size:10pt}
+    small{font-size:9pt}
+  </style></head><body><main>${itens}</main></body></html>`;
+}
+
+function imprimirHtmlWeb(html) {
+  const doc = globalThis.document;
+  if (!doc?.body) {
+    throw new Error('Documento indisponível para impressão.');
+  }
+
+  const iframe = doc.createElement('iframe');
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  iframe.style.visibility = 'hidden';
+
+  const limpar = () => {
+    if (iframe.parentNode) {
+      iframe.parentNode.removeChild(iframe);
+    }
+  };
+
+  iframe.onload = () => {
+    const win = iframe.contentWindow;
+    if (!win) {
+      limpar();
+      return;
+    }
+    win.addEventListener('afterprint', limpar, { once: true });
+    win.focus();
+    win.print();
+    setTimeout(limpar, 60000);
+  };
+
+  iframe.srcdoc = html;
+  doc.body.appendChild(iframe);
+}
+
 export default function GerarValesScreen() {
   const { emitirValesQr } = useFichas();
   const { usuario } = useAuth();
   const { nomeDoRestaurante } = useRestaurantes();
   const qrRefs = useRef({});
+  const cartaoRefs = useRef({});
   const [tipo, setTipo] = useState(TIPOS.MARMITA);
   const [quantidade, setQuantidade] = useState('1');
   const [vales, setVales] = useState([]);
@@ -64,8 +128,24 @@ export default function GerarValesScreen() {
     setErro('');
     setProcessando(true);
     try {
+      const nomeRestaurante = nomeDoRestaurante(usuario?.restaurante);
+
       if (Platform.OS === 'web') {
-        globalThis.print();
+        const serializer = new XMLSerializer();
+        const conteudosQr = vales.map((token) => {
+          const svg = cartaoRefs.current[token]?.querySelector?.('svg');
+          if (!svg) {
+            throw new Error('Não foi possível preparar um QR Code para impressão.');
+          }
+          return serializer.serializeToString(svg);
+        });
+        const html = montarHtmlImpressao({
+          tipo,
+          nomeRestaurante,
+          expiraEm,
+          conteudosQr,
+        });
+        imprimirHtmlWeb(html);
         return;
       }
 
@@ -79,25 +159,13 @@ export default function GerarValesScreen() {
           qr.toDataURL((data) => resolve(data));
         })),
       );
-      const nome = escaparHtml(nomeDoRestaurante(usuario?.restaurante));
-      const itens = vales.map((token, indice) => `
-        <article>
-          <h2>${escaparHtml(tipo)}</h2>
-          <img src="data:image/png;base64,${imagens[indice]}" />
-          <p>${nome}</p>
-          <p>Válido até ${escaparHtml(expiraEm.replace('T00:00:00-03:00', ''))}</p>
-          <small>Uso único — apresente ao Fiscal</small>
-        </article>
-      `).join('');
-      await Print.printAsync({
-        html: `<html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
-          body{font-family:Arial,sans-serif;margin:12mm}
-          main{display:grid;grid-template-columns:repeat(2,1fr);gap:8mm}
-          article{border:1px solid #999;border-radius:8px;padding:6mm;text-align:center;break-inside:avoid}
-          h2{font-size:16pt;margin:0 0 3mm}img{width:38mm;height:38mm}
-          p{margin:2mm 0;font-size:10pt}small{font-size:9pt}
-        </style></head><body><main>${itens}</main></body></html>`,
+      const html = montarHtmlImpressao({
+        tipo,
+        nomeRestaurante,
+        expiraEm,
+        conteudosQr: imagens.map((base64) => `<img src="data:image/png;base64,${base64}" />`),
       });
+      await Print.printAsync({ html });
     } catch (error) {
       setErro(error.message || 'Não foi possível abrir a impressão.');
     } finally {
@@ -158,7 +226,17 @@ export default function GerarValesScreen() {
           />
           <View style={styles.grade}>
             {vales.map((token, indice) => (
-              <View key={token} style={styles.cartao}>
+              <View
+                key={token}
+                ref={(el) => {
+                  if (el) {
+                    cartaoRefs.current[token] = el;
+                  } else {
+                    delete cartaoRefs.current[token];
+                  }
+                }}
+                style={styles.cartao}
+              >
                 <Text style={styles.cartaoTitulo}>{tipo} — {indice + 1}</Text>
                 <QRCode
                   value={token}

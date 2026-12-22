@@ -63,7 +63,18 @@ function fixtures({ previousUnits = 0, initialVale } = {}) {
       }
       return values;
     },
-    findOne: async ({ where }) => state.vales.get(where.tokenHash) ?? null,
+    createQueryBuilder() {
+      let tokenHash;
+      const builder = {
+        setLock() { return builder; },
+        where(_condition, parameters) {
+          tokenHash = parameters?.tokenHash;
+          return builder;
+        },
+        getOne: async () => state.vales.get(tokenHash) ?? null,
+      };
+      return builder;
+    },
   });
   repositories.set(Ficha, {
     create: (value) => value,

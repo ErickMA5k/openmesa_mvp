@@ -134,10 +134,11 @@ export class FichasService {
     const agora = new Date();
     return this.dataSource.transaction(async (manager) => {
       const vales = manager.getRepository(FichaValeQr);
-      const vale = await vales.findOne({
-        where: { tokenHash: this.hashToken(dto.token) },
-        lock: { mode: 'pessimistic_write' },
-      });
+      const vale = await vales
+        .createQueryBuilder('vale')
+        .setLock('pessimistic_write')
+        .where('vale.tokenHash = :tokenHash', { tokenHash: this.hashToken(dto.token) })
+        .getOne();
       if (!vale) {
         throw new NotFoundException('Vale inválido, expirado ou já utilizado.');
       }
