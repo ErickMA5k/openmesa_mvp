@@ -47,12 +47,6 @@ tnsnames.ora
 sqlnet.ora
 ojdbc.properties
 
-# typescript
-*.tsbuildinfo
-
-# Tests
-coverage/
-.nyc_output/
 
 # IDEs and editors
 .idea/
@@ -77,11 +71,7 @@ pids
 *.pid.lock
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
-# AI Agents
-.agents/
-.claude/
-AGENTS.md
-CLAUDE.md
+
 
 # generated native folders
 /ios
